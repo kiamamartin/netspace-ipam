@@ -197,7 +197,9 @@ function NetworkList() {
             />
           </div>
         </div>
-        {!data || data.items.length === 0 ? (
+        {!data && !error ? (
+          <Loading label="Loading networks…" />
+        ) : !data || data.items.length === 0 ? (
           <div className="empty">No networks found.</div>
         ) : (
           <div className="table-wrap">
@@ -375,7 +377,7 @@ function NetworkDetailView() {
     }
   }
 
-  if (!net) return <Loading label="Loading network…" />
+  if (!net) return <Loading label="Loading network…" variant="detail" />
 
   const detailEntries = Object.entries(net.details).filter(
     ([, v]) => v !== null && v !== undefined && typeof v !== 'object',

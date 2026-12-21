@@ -332,7 +332,7 @@ export function HistoryModal({
       {error ? (
         <ErrorBanner message={error} />
       ) : events === null ? (
-        <Loading label="Loading history…" />
+        <Loading label="Loading history…" rows={4} />
       ) : events.length === 0 ? (
         <div className="empty">No history recorded for this resource.</div>
       ) : (
@@ -725,10 +725,84 @@ export function Stat({
   )
 }
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+/** Placeholder shapes shown while data loads; the label is announced to screen readers. */
+export function Loading({
+  label = 'Loading…',
+  variant = 'table',
+  rows = 6,
+}: {
+  label?: string
+  variant?: 'table' | 'dashboard' | 'detail'
+  rows?: number
+}) {
   return (
-    <div className="loading-note">
-      <span className="spinner" /> {label}
+    <div className={`skel skel-${variant}`} role="status" aria-live="polite" aria-busy="true">
+      <span className="skel-label">{label}</span>
+      <div aria-hidden="true">
+        {variant === 'table' && <SkeletonTable rows={rows} />}
+        {variant === 'dashboard' && (
+          <>
+            <SkeletonHead />
+            <div className="skel-grid">
+              {[0, 1, 2, 3].map((i) => (
+                <div className="skel-tile" key={i}>
+                  <span className="skel-bar" style={{ width: '45%' }} />
+                  <span className="skel-bar skel-big" style={{ width: '35%' }} />
+                  <span className="skel-bar" style={{ width: '70%' }} />
+                </div>
+              ))}
+            </div>
+            <div className="skel-card">
+              <SkeletonTable rows={rows} />
+            </div>
+          </>
+        )}
+        {variant === 'detail' && (
+          <>
+            <SkeletonHead />
+            <div className="skel-card">
+              <div className="skel-pairs">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <span className="skel-bar" key={i} style={{ width: `${55 + ((i * 13) % 35)}%` }} />
+                ))}
+              </div>
+            </div>
+            <div className="skel-card">
+              <SkeletonTable rows={rows} />
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function SkeletonHead() {
+  return (
+    <div className="skel-head">
+      <span className="skel-bar skel-title" />
+      <span className="skel-bar" style={{ width: '32%' }} />
+    </div>
+  )
+}
+
+const SKEL_WIDTHS = [72, 54, 86, 40, 63]
+
+function SkeletonTable({ rows }: { rows: number }) {
+  return (
+    <div className="skel-table">
+      <div className="skel-row skel-th">
+        {SKEL_WIDTHS.slice(0, 4).map((_, c) => (
+          <span className="skel-bar" key={c} style={{ width: '50%' }} />
+        ))}
+      </div>
+      {Array.from({ length: rows }, (_, r) => (
+        <div className="skel-row" key={r}>
+          {SKEL_WIDTHS.slice(0, 4).map((_, c) => (
+            <span className="skel-bar" key={c} style={{ width: `${SKEL_WIDTHS[(r + c) % SKEL_WIDTHS.length]}%` }} />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }

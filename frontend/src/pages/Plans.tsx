@@ -20,12 +20,14 @@ import { confirmAction, notify } from '../feedback'
 
 function PlanList() {
   const [items, setItems] = useState<PlanListItem[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     api
       .get<Paginated<PlanListItem>>('/api/v1/allocation-plans?page_size=100')
       .then((p) => setItems(p.items))
+      .finally(() => setLoaded(true))
       .catch((err) => setError(errorMessage(err)))
   }, [])
 
@@ -42,7 +44,9 @@ function PlanList() {
       />
       <ErrorBanner message={error} />
       <div className="card">
-        {items.length === 0 ? (
+        {!loaded ? (
+          <Loading label="Loading plans…" />
+        ) : items.length === 0 ? (
           <div className="empty">
             No plans saved yet. Build one in the <Link to="/planner">VLSM Planner</Link>.
           </div>
@@ -159,7 +163,7 @@ function PlanDetail({ user }: { user: AuthUser | null }) {
     }
   }
 
-  if (!plan) return <Loading label="Loading plan…" />
+  if (!plan) return <Loading label="Loading plan…" variant="detail" />
   const results = plan.results
 
   return (
