@@ -100,3 +100,13 @@ def test_neon_session_rejects_disabled_local_account(
     res = client.post("/api/v1/auth/neon/session", headers={"Authorization": "Bearer valid"})
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "account_disabled"
+
+
+def test_neon_session_is_rate_limited_per_client(client, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _reject(token: str) -> dict[str, object]:
+        raise AppError("invalid_token", "Token is invalid or expired", 401)
+
+    monkeypatch.setattr(neon_auth, "_decode", _reject)
+    headers = {"Authorization": "Bearer nope"}
+    codes = [client.post("/api/v1/auth/neon/session", headers=headers).status_code for _ in range(11)]
+    assert codes == [401] * 10 + [429]

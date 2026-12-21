@@ -111,7 +111,7 @@ do not point a legacy file at a new schema blindly.
 | `/health` not 200 | `docker compose ps`, `docker compose logs backend --tail 200`; expect a crash-loop to show as `Restarting`. Restart with `docker compose restart backend` |
 | Data endpoints `500` | Database unreachable/recovering — backend keeps serving `/health` 200 and reconnects; see recovery.md §1 |
 | Login always `401` | Account deactivated or wrong seed password; admin-only reset via another admin or re-seed (DATA.md) |
-| Login `429` | Rate limit (5/60 s per IP); wait one minute |
+| Login `429` | Rate limit (5/60 s per IP; Neon session exchange 10/60 s); wait one minute |
 | Web up, API down | Backend container health; frontend proxies act as bearer of the outage, check `docker compose logs frontend` |
 | `docker compose` can't reach daemon | See R-05 in `docs/quality/milestone-status.json`: use the systemd daemon (`DOCKER_HOST=unix:///var/run/docker.sock`); a stale `desktop-linux` CLI context is a known false alarm |
 
