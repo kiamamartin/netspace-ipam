@@ -29,9 +29,9 @@ def _reset_login_limiter() -> None:
     The limiter is an in-process module-level structure, so fixture-scoped
     logins from earlier tests would otherwise leak into later ones.
     """
-    from app.api.v1.auth import _LOGIN_ATTEMPTS
+    from app.api.v1.auth import LOGIN_LIMITER
 
-    _LOGIN_ATTEMPTS.clear()
+    LOGIN_LIMITER.reset()
 
 
 @pytest.fixture()

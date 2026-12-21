@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.api.v1.auth import _LOGIN_ATTEMPTS
+from app.api.v1.auth import LOGIN_LIMITER
 from app.core.config import get_settings
 from app.core.security import encode_token, password_hash, runtime_secret
 from app.db.session import SessionLocal, engine, get_db, init_db
@@ -40,7 +40,7 @@ def safe_client() -> TestClient:
     """TestClient that surfaces the app's 500 envelope instead of re-raising."""
     Base.metadata.drop_all(bind=engine)
     init_db()
-    _LOGIN_ATTEMPTS.clear()
+    LOGIN_LIMITER.reset()
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
 

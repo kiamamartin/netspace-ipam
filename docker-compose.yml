@@ -7,10 +7,15 @@ services:
       # Required: a stable signing secret, so sessions survive restarts and
       # agree across workers. Put it in ./.env or the shell environment.
       NETSPACE_AUTH_SECRET: ${NETSPACE_AUTH_SECRET:?set NETSPACE_AUTH_SECRET, e.g. openssl rand -hex 32}
+      # shared login rate limiting across workers/replicas
+      NETSPACE_REDIS_URL: redis://redis:6379/0
     volumes:
       - netspace-data:/data
     ports:
       - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 15s
@@ -24,6 +29,16 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    # rate-limit counters only: no persistence needed
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   netspace-data:

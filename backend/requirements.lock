@@ -37,6 +37,7 @@ pytest-asyncio==1.4.0
 python-dotenv==1.2.4
 python-multipart==0.0.32
 PyYAML==6.0.3
+redis==8.2.1
 reportlab==5.0.1
 ruff==0.17.0
 SQLAlchemy==2.0.55

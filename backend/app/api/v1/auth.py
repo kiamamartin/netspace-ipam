@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import time
-from collections import defaultdict, deque
 from collections.abc import Mapping
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -12,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_admin
 from app.core.config import get_settings
+from app.core.rate_limit import build_rate_limiter
 from app.core.security import (
     DEFAULT_EXPIRES_MINUTES,
     USER_ROLES,
@@ -65,10 +64,13 @@ class UserUpdate(BaseModel):
 
 
 # --- rate limiting for the public login endpoint ------------------------------
-# Fixed 60 s window per client IP, in-process (single-worker deployments).
-_LOGIN_ATTEMPTS: dict[str, deque[float]] = defaultdict(lambda: deque(maxlen=5))
+# Sliding 60 s window per client IP: shared through Redis when
+# NETSPACE_REDIS_URL is set, otherwise per process (app/core/rate_limit.py).
 _LOGIN_WINDOW_SECONDS = 60
 _LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LIMITER = build_rate_limiter(
+    get_settings().redis_url, "login", _LOGIN_MAX_ATTEMPTS, _LOGIN_WINDOW_SECONDS
+)
 
 
 def _client_ip(request: Request) -> str:
@@ -76,17 +78,11 @@ def _client_ip(request: Request) -> str:
 
 
 def _check_login_rate(request: Request) -> None:
-    ip = _client_ip(request)
-    now = time.monotonic()
-    attempts = _LOGIN_ATTEMPTS[ip]
-    while attempts and now - attempts[0] > _LOGIN_WINDOW_SECONDS:
-        attempts.popleft()
-    if len(attempts) >= _LOGIN_MAX_ATTEMPTS:
+    if not LOGIN_LIMITER.hit(_client_ip(request)):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many login attempts; retry in a minute",
         )
-    attempts.append(now)
 
 
 # --- endpoints ----------------------------------------------------------------
