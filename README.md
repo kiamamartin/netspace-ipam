@@ -30,6 +30,19 @@ validation and report is computed server-side — the UI is a thin client.
   Login and Neon session exchange are rate limited per client IP, shared
   across workers through Redis when `NETSPACE_REDIS_URL` is set.
 
+## Screenshots
+
+Shown with the enterprise demo dataset (`backend/scripts/seed_enterprise.py`).
+
+![Dashboard: network utilization, address space and recent activity](docs/screenshots/dashboard.png)
+
+| | |
+| --- | --- |
+| ![Network detail with computed properties and subnets](docs/screenshots/network-detail.png) | ![VLSM planner preview for 192.168.10.0/24](docs/screenshots/vlsm-planner.png) |
+| Network detail: computed properties, subnets, utilization and lifecycle status | VLSM planner: department requirements and the previewed allocation |
+| ![Active allocation plan with allocations and remaining ranges](docs/screenshots/allocation-plan.png) | ![Dashboard in the dark theme](docs/screenshots/dashboard-dark.png) |
+| Allocation plan: allocations, remaining ranges, exports and lifecycle actions | Dark theme |
+
 ## Quick start (local development)
 
 Backend (terminal 1):

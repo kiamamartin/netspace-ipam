@@ -161,7 +161,7 @@ export default function Planner() {
                       placeholder="Department name"
                     />
                   </td>
-                  <td style={{ width: 100 }}>
+                  <td style={{ width: 116 }}>
                     <NumberField
                       value={r.required_hosts}
                       onChange={(v) => update(r.key, { required_hosts: v })}
@@ -169,7 +169,7 @@ export default function Planner() {
                       label={`${r.name || 'Department'} required hosts`}
                     />
                   </td>
-                  <td style={{ width: 90 }}>
+                  <td style={{ width: 112 }}>
                     <NumberField
                       value={r.vlan_id === '' ? '' : Number(r.vlan_id)}
                       onChange={(v) => update(r.key, { vlan_id: String(v) })}
@@ -186,7 +186,7 @@ export default function Planner() {
                       placeholder="—"
                     />
                   </td>
-                  <td style={{ width: 100 }}>
+                  <td style={{ width: 116 }}>
                     <NumberField
                       value={r.additional_reserved_addresses}
                       onChange={(v) => update(r.key, { additional_reserved_addresses: v })}
