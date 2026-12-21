@@ -21,8 +21,14 @@ validation and report is computed server-side — the UI is a thin client.
 - **Reports** — CSV, Excel (XLSX) and PDF exports plus print-optimized views.
 - **Dashboard** — utilization meters, near-capacity warnings, conflict list,
   recent activity.
-- **Authentication and roles** — bearer-token login, viewer/operator/admin
-  permissions, admin-only user administration, rate-limited login.
+- **Automation inventory** — site registry, site-scoped VLANs, devices and
+  interfaces with IP-to-interface assignments, and hashed, scoped machine
+  tokens for automation clients (API only; see `docs/API.md`).
+- **Authentication and roles** — every inventory, planning, report and
+  dashboard read requires sign-in; bearer-token login, viewer/operator/admin
+  permissions, admin-only user administration, optional Neon Auth sign-in.
+  Login and Neon session exchange are rate limited per client IP, shared
+  across workers through Redis when `NETSPACE_REDIS_URL` is set.
 
 ## Quick start (local development)
 
@@ -33,15 +39,20 @@ cd backend
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 alembic upgrade head
+python scripts/create_admin.py                        # first account; prompts for a password
 uvicorn app.main:app --port 8000
 ```
+
+Every page needs a signed-in account, so create one first (or load the demo
+dataset below, which creates `admin`, `operator` and `viewer`).
 
 Frontend (terminal 2):
 
 ```bash
 cd frontend
 npm install
-npm run dev            # http://localhost:5173 (proxies /api to :8000)
+npm run dev            # http://localhost:5173 (proxies /api to :8000;
+                       # set NETSPACE_BACKEND_URL for another port)
 ```
 
 Optional — load the realistic enterprise demo dataset (multi-site topology,
@@ -76,17 +87,29 @@ docker compose up --build
 # backend   → http://localhost:8000  (docs at /docs)
 ```
 
+The stack runs the backend, the frontend, and Redis for login rate limits
+shared across workers. Running the backend with more than one worker outside
+compose? Set `NETSPACE_REDIS_URL`; without it each worker keeps its own count.
+Create the first account inside the backend container with
+`docker compose exec backend python scripts/create_admin.py`.
+
 ## Verification
 
 ```bash
-make release-check                          # backend pytest -q (223 tests) + ruff,
+make release-check                          # backend pytest -q (255 tests) + ruff,
                                             # frontend tsc + vite build + oxlint
-# with a backend (:8001) and vite dev (:5173) running:
+# with the backend and vite dev running (SMOKE_BASE defaults to :5173):
 cd frontend && SMOKE_USER=admin SMOKE_PASS='...' npm run test:ui
                                             # headless-browser smoke test (27 checks)
 cd frontend && SMOKE_USER=admin SMOKE_PASS='...' npm run test:a11y
                                             # axe-core WCAG 2.x A/AA audit, 7 pages
+make verify                                 # adds pip check, lockfile and secrets gates;
+                                            # its health gate needs a running backend
 ```
+
+Two Redis tests run only when `NETSPACE_TEST_REDIS_URL` points at a Redis
+server, and the concurrency suite runs on PostgreSQL when
+`NETSPACE_TEST_POSTGRES_URL` is set; otherwise they are skipped or use SQLite.
 
 ## Repository layout
 
@@ -94,11 +117,13 @@ cd frontend && SMOKE_USER=admin SMOKE_PASS='...' npm run test:a11y
 backend/            FastAPI app, VLSM engine, Alembic migrations, tests
 frontend/           React + TS app (Vite): Ark UI design system, light/dark
                     themes, print stylesheet, oxlint, UI smoke test
-docker-compose.yml  One-command stack (backend + frontend + volume)
-docs/               API reference, architecture, docs maintenance policy
+docker-compose.yml  One-command stack (backend + frontend + Redis + volume)
+docs/               API reference, architecture, user guide, runbooks,
+                    demo data, docs maintenance policy
 DELIVERY.md         Delivery report: acceptance criteria & verification
 ```
 
 See `docs/API.md` for the endpoint reference, `docs/ARCHITECTURE.md` for the
-full-stack architecture, and `DELIVERY.md` for the acceptance/verification
-report. `docs/README.md` defines how those docs are kept current.
+full-stack architecture, `docs/USER-GUIDE.md` for using the app,
+`docs/RUNBOOKS.md` for operations, and `DELIVERY.md` for the
+acceptance/verification report and release history. `docs/README.md` defines how those docs are kept current.

@@ -7,9 +7,13 @@ deployed and operated is in [RUNBOOKS.md](RUNBOOKS.md).
 
 ## 1. Accounts and roles
 
-Sign in on the login card with a username and password. Accounts are created by
-an administrator (or by the enterprise seed, see [DATA.md](DATA.md)); passwords
-are never stored in source control.
+Every page needs you to sign in, including the dashboard and read-only lists;
+only the calculator API and health check work without an account. Sign in on
+the login card with a username and password, or with **Neon Auth sign-in**
+where it is configured. Accounts are created by an administrator (or by the
+enterprise seed, see [DATA.md](DATA.md)); passwords are never stored in source
+control. A Neon Auth sign-in creates a `viewer` account on first use unless an
+administrator has listed the email as an admin.
 
 | Role | Can do |
 | --- | --- |
@@ -18,8 +22,9 @@ are never stored in source control.
 | `admin` | `operator` + manage users, browse `audit-events`, perform all writes |
 
 Writing while signed in as `viewer` surfaces the backend's `403` as a visible
-error; the server enforces every boundary, not just the UI. Six failed logins
-from one address inside a minute are rate-limited with `429`.
+error; the server enforces every boundary, not just the UI. After five login
+attempts from one address inside a minute, further attempts get `429` until the
+minute passes; Neon Auth sign-in allows ten.
 
 ## 2. Dashboard
 
@@ -58,7 +63,10 @@ conflict checks at save time. Plans are `draft` until activated.
 - **Activate** commits every subnet of the plan to inventory inside one
   transaction. If a department's allocation now collides with something placed
   after the plan was saved, activation fails with a conflict report and commits
-  nothing.
+  nothing. Reserved and planned subnets count as taken; released space is
+  free and is reused. When the parent network belongs to a site, each
+  subnet's VLAN is added to that site's VLAN registry, as it is for subnets
+  created by hand.
 - **Recalculate** re-runs the engine from the stored inputs and re-validates.
 - **Archive** retires an eligible plan; archived plans stay queryable.
 
@@ -84,6 +92,10 @@ Per subnet you can track:
   its usable capacity, rendered as a meter in list and detail views.
 - **History** — every create/update/reserve/release on the resource is audited
   and queryable via the History dialog (`GET /subnets/{id}/history`).
+
+Moving a released subnet back to allocated, reserved or planned checks it
+again for overlaps: if its range was reused while it was released, the change
+is refused with `409`.
 
 Deleting a network that still contains subnets is refused (`409`) — release the
 subnets first.
@@ -127,6 +139,11 @@ repeats table headers on every page.
 - The mounted UI passes a WCAG 2.x A/AA axe-core automated audit on all pages
   (see `docs/baseline/m11-release-certification.md`); dialogs trap focus, and
   tables wrap under 375 px.
+- While a page loads, grey placeholder shapes show where its content will
+  appear; screen readers announce what is loading.
+- Address ranges are shown in monospace with the prefix length (such as
+  `/24`) slightly muted, so the network part reads first. The copy button next
+  to a range copies the full CIDR.
 
 ## 11. Where errors are explained
 

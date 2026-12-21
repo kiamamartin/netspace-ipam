@@ -1,6 +1,11 @@
 # NetSpace IPAM — Architecture
 
-_Last updated: 2026-12-12 (M12 automation inventory and identity foundation:
+_Last updated: 2026-12-22 (v1.1.x: sign-in required for all inventory,
+planning, report and dashboard reads; login and Neon session exchange rate
+limited per client IP, shared through Redis when `NETSPACE_REDIS_URL` is set;
+plan activation dual-writes VLANs; loading skeletons replace spinners;
+`Cidr` primitive and a quieter visual style with no gradients, glows or
+uppercase labels. Earlier: 2026-12-12 M12 automation inventory and identity foundation:
 site registry with legacy `site` text compatibility; site-scoped VLAN registry
 dual-written with `subnets.vlan_id`; device/interface inventory that stores only
 `credential_ref`; IP-to-interface assignments dual-written with
@@ -90,11 +95,13 @@ visual layer is a custom design system in `styles.css` keyed on
 | `SelectField` | `Select` + `createListCollection` | Filters and pickers (environment, status, subnet) |
 | `NumberField` | `NumberInput` | Numeric inputs (hosts, VLAN, reserved) |
 | `PaginationBar` | `Pagination` | Backend-paginated lists (page window with ellipses) |
-| `Meter` | `Progress` | Utilization bars (gradient; `hot` for ≥85%) |
+| `Meter` | `Progress` | Utilization bars (solid accent; `hot` for ≥85% in the danger colour) |
 | `RowMenu` | `Menu` | Per-row actions (mark status, reserve/release, history, edit, delete) |
 | `HistoryModal` | `Dialog` | Read-only audit/lifecycle history for a subnet or address |
 | `Tip` | `Tooltip` | Hover hints on icon buttons |
-| `CopyValue` | `Clipboard` | One-click copy of CIDRs/addresses |
+| `CopyValue` | `Clipboard` | One-click copy of CIDRs/addresses; shows the value through `Cidr` |
+| `Cidr` | — | Address range in mono with the prefix length muted (`10.10.0.0/16`); used wherever a CIDR appears in a table |
+| `Loading` | — | Skeleton placeholder (`table`, `dashboard` or `detail` variant) with a screen-reader `status` label |
 | — | `Tabs` | Calculator tool switcher |
 
 ### Data flow
@@ -103,7 +110,8 @@ visual layer is a custom design system in `styles.css` keyed on
   and is surfaced via `ErrorBanner` + an error toast.
 - Mutations end with `notify.*` and a reload of the affected list.
 - Destructive actions go through `await confirmAction({...})` first.
-- Loading states use `<Loading/>` spinners; submits set `disabled` + busy text.
+- Loading states use `<Loading/>` skeletons shaped like the page; submits set
+  `disabled` + busy text. Lists show their empty state only after loading ends.
 
 ### Theming (light/dark)
 

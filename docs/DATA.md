@@ -28,6 +28,16 @@ audit trail all run exactly as they would for UI-entered data. Timestamps are
 deterministically backdated over ~8 weeks (fixed RNG seed) so the dashboard's
 recent-activity feed looks lived-in. Idempotent: re-run any time.
 
+User accounts and machine tokens are not reset, so every existing account,
+including Neon Auth sign-ins, keeps working after a reseed.
+
+**PostgreSQL / Neon:** the SQLite backup does not apply, so take your own
+backup first. On Neon, create a branch from the production branch (it holds a
+copy of the data at that moment), then run the seed with `--no-backup`
+against `NETSPACE_DATABASE_URL`. The production database was reseeded this way
+on 2026-12-22; the branch `backup-before-demo-reseed-2026-12-22` keeps the
+earlier data.
+
 ## What's in it
 
 | Area | Contents |

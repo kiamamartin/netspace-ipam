@@ -1,9 +1,11 @@
 # NetSpace IPAM — Delivery Report
 
 Date: 2026-11-01 · Algorithm version: `vlsm-1.0.0`
-Rechecked and updated: 2026-11-05
+Rechecked and updated: 2026-11-05 · Release history updated: 2026-12-22
 
-Delivered scope: **M0–M10** (all Phase 1 gates executed and passed).
+Delivered scope: **M0–M12** (Phase 1 M0–M11 and the M12 automation inventory
+gate executed and passed), released as `netspace-v1.0.0` through
+`netspace-v1.1.3`; see [Releases after v1.0](#releases-after-v10).
 
 ## What was delivered
 
@@ -126,6 +128,25 @@ AGENTS.md) — **M11 is PASS; Phase 1 (M0–M11) complete.** M12+ belong to
 Phase 2 (closed-loop automation, requires PostgreSQL-backed evidence per
 R-08).
 
+## Releases after v1.0
+
+| Tag | Commit | Changes |
+| --- | --- | --- |
+| `netspace-v1.0.0` | `d52d0fb` | M12 automation inventory (sites, VLAN registry, devices, interfaces, IP assignments, scoped machine tokens, `/internal/desired-state`); PostgreSQL row lock closing the subnet-allocation race; request correlation IDs on audit events (migration `0005`); machine-token scopes capped by token kind; SQLite→PostgreSQL cutover script; compose requires `NETSPACE_AUTH_SECRET`; PyJWT and psycopg declared as dependencies; reviving a released subnet re-checks overlaps; plan activation treats reserved subnets as taken and reuses released space |
+| `netspace-v1.1.0` | `44af673` | Sign-in required for every inventory, planning, report and dashboard read; login rate limit shared across workers through Redis (`NETSPACE_REDIS_URL`), with Redis in compose |
+| `netspace-v1.1.1` | `25ad688` | Plan activation adds subnet VLANs to the site VLAN registry; `/auth/neon/session` rate limited (10/60 s per IP); lockfile gate fixed and `requirements.lock` regenerated; unused `MACHINE_SCOPES` removed |
+| `netspace-v1.1.2` | `b9c3bee` | Loading skeletons instead of spinners; networks and plans lists no longer show their empty state while loading; M12 cutover status for the Neon production database recorded |
+| `netspace-v1.1.3` | `d2dcc15` | Visual cleanup (no gradients, glows or uppercase labels, spacing on a 4px scale, sentence case); address ranges shown with the prefix length muted; fixes the invisible product name on the sign-in page and the copy button showing two icons |
+
+Verification at `netspace-v1.1.3`: backend 255 passed and 2 skipped (the two
+Redis tests, which need `NETSPACE_TEST_REDIS_URL`), ruff clean; frontend build
+and lint clean (one pre-existing `ui.tsx` advisory); UI smoke 0 failures;
+axe audit 0 violations on all 7 pages.
+
+The production database (Neon, schema `0005`) was reset and reseeded with the
+enterprise demo dataset on 2026-12-22; Neon branch
+`backup-before-demo-reseed-2026-12-22` keeps the earlier data.
+
 ## Notes & limitations
 
 - **M10 delivered 2026-11-05** against the systemd Docker daemon
@@ -135,6 +156,9 @@ R-08).
   8000 is held by an unrelated operator container; compose defaults
   (8000/8080) are unchanged.
 - **UI verified headless**: functional flows are click-tested with Chromium; GPU compositor behaviour is not covered (risk R-04).
+- `/health` and the OpenAPI document still report version `1.0.0` (set in
+  `backend/app/main.py` and `backend/pyproject.toml`); the release tags are
+  the source of truth for the deployed version.
 - Default DB is SQLite (`backend/netspace.db`); set `NETSPACE_DATABASE_URL` for
   PostgreSQL and run `alembic upgrade head`. The seed backs up the SQLite file before resetting.
 - The enterprise seed (`backend/scripts/seed_enterprise.py`) was refreshed on
