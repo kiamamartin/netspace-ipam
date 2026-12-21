@@ -3,7 +3,10 @@ services:
     build: ./backend
     environment:
       NETSPACE_DATABASE_URL: sqlite:////data/netspace.db
-      NETSPACE_CORS_ORIGINS: '["http://localhost:8080"]'
+      NETSPACE_CORS_ORIGINS: "http://localhost:8080"
+      # Required: a stable signing secret, so sessions survive restarts and
+      # agree across workers. Put it in ./.env or the shell environment.
+      NETSPACE_AUTH_SECRET: ${NETSPACE_AUTH_SECRET:?set NETSPACE_AUTH_SECRET, e.g. openssl rand -hex 32}
     volumes:
       - netspace-data:/data
     ports:

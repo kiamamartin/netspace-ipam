@@ -70,6 +70,7 @@ Neon).
 ## Quick start (Docker)
 
 ```bash
+export NETSPACE_AUTH_SECRET="$(openssl rand -hex 32)"   # or put it in ./.env
 docker compose up --build
 # frontend  → http://localhost:8080
 # backend   → http://localhost:8000  (docs at /docs)
