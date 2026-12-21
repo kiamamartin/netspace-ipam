@@ -536,8 +536,20 @@ passed (`docs/evidence/m12/tests.log`); constraint drill 7/7
 (`postgres-concurrency.log`); SQLite→PostgreSQL cutover PASS with rollback to
 `netspace-v1.0.0-rc1` + backup demonstrated (`cutover-report.json`, runbook
 §5); scope matrix (`token-scope-matrix.md`); secret scan PASS
-(`secret-scan.log`, pattern-based); OpenAPI (`openapi.json`). Before enabling
-automation, repeat the cutover against the production target.
+(`secret-scan.log`, pattern-based); OpenAPI (`openapi.json`).
+
+Production target, checked 2026-12-22: the Neon production branch is already
+the live database and was not filled from `backend/netspace.db`. It holds the
+same 12 networks by CIDR, with different IDs (127–138, not 1–12), the same
+subnet, address and plan counts (42 / 82 / 3), and later activity (4 users,
+232 audit events, 15 devices). No SQLite source feeds production, so the
+cutover script does not apply there, and it would refuse the non-empty target.
+Neon was upgraded from `0004` to `0005` and its row counts were unchanged.
+Later on 2026-12-22 the production data was reset and reseeded for demos with
+`scripts/seed_enterprise.py`; Neon branch `backup-before-demo-reseed-2026-12-22`
+keeps the earlier state.
+The concurrency and constraint evidence above still comes from local
+PostgreSQL 17, not Neon.
 
 **Exit evidence required:** Test output, migration upgrade/downgrade output,
 backfill report, token scope matrix, OpenAPI schema, secret-scan result.

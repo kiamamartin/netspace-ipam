@@ -175,7 +175,8 @@
         "Correlation IDs on audit events via X-Request-ID + migration 0005 (AC-010)"
       ],
       "caveats": [
-        "Evidence ran on a disposable local PostgreSQL 17, not the Neon production branch; repeat the cutover on the real target before enabling automation."
+        "Concurrency and constraint evidence ran on a disposable local PostgreSQL 17, not the Neon production branch.",
+        "Neon production cutover not applicable (checked 2026-12-22): Neon is the live database and was not filled from backend/netspace.db (same 12 network CIDRs, different ids 127-138; 42 subnets / 82 addresses / 3 plans; later activity: 4 users, 232 audit events, 15 devices). No SQLite source feeds production. Neon upgraded 0004 -> 0005 with row counts unchanged. Production data then reset and reseeded for demos with scripts/seed_enterprise.py; Neon branch backup-before-demo-reseed-2026-12-22 keeps the earlier state."
       ]
     },
     "M13": { "status": "NOT STARTED", "phase": "Phase 2 — Closed-Loop Automation", "depends_on": ["M12"] },

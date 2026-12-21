@@ -116,3 +116,10 @@ networks / 42 subnets, matching pre-cutover counts).
 
 Automation against imported data must not be enabled until this drill passes
 on the real target (M12-AC-011).
+
+**Production status (checked 2026-12-22):** the Neon production branch is the
+live database and has no SQLite source to import. It was not filled from
+`backend/netspace.db`: the network CIDRs match but the IDs differ, and it holds
+later activity. Do not run this script against it; it refuses a non-empty
+target. This section applies only if a SQLite deployment holding data of
+record is migrated in future.
