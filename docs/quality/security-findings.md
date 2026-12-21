@@ -35,7 +35,7 @@ Transport-layer and secrets controls outside this suite (see residual risks):
 | --- | --- | --- |
 | R-04 | Headless UI tests run `--disable-gpu`; GPU-only regressions cannot be detected by automation | Documented; UI smoke suite + manual check required at release |
 | R-05 | Docker daemon unavailable on the build machine; transport/TLS evidence deferred to M10 deployment drill | M10 blocker, tracked |
-| Login limiter | In-process per-client-IP limiter; on multi-replica deployments the limit is per-process | Accepted for v1 single-container deployment; review before horizontally scaled deployments |
+| Login limiter | Per-client-IP limiter on `/auth/login` (5/60 s) and `/auth/neon/session` (10/60 s) | **Resolved in v1.1.0:** shared across workers through Redis when `NETSPACE_REDIS_URL` is set (compose includes Redis); without it, or if Redis is unreachable, limits fall back to per-process with a logged warning |
 | Bearer lifetime | Fixed token lifetime (`jwt_expires_minutes`); no refresh/revocation | Accepted for v1; admin can deactivate accounts immediately (S-02) |
 | Rate limit keying | Client IP taken from `X-Forwarded-For` — trustworthy only behind the controlled reverse proxy | Accepted; ensure only the trusted proxy sets/removes the header in production |
 
