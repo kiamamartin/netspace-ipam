@@ -31,15 +31,15 @@ const NAV_SECTIONS: { title: string; items: NavItem[]; ifAdmin?: boolean; ifOper
     title: 'Planning',
     items: [
       { to: '/calculator', label: 'Calculator', icon: 'calculator' },
-      { to: '/planner', label: 'VLSM Planner', icon: 'planner' },
-      { to: '/plans', label: 'Allocation Plans', icon: 'plans' },
+      { to: '/planner', label: 'VLSM planner', icon: 'planner' },
+      { to: '/plans', label: 'Allocation plans', icon: 'plans' },
     ],
   },
   {
     title: 'Inventory',
     items: [
       { to: '/networks', label: 'Networks', icon: 'network' },
-      { to: '/ip-addresses', label: 'IP Addresses', icon: 'ip' },
+      { to: '/ip-addresses', label: 'IP addresses', icon: 'ip' },
       { to: '/departments', label: 'Departments', icon: 'users' },
     ],
   },

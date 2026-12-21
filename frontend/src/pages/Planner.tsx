@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, errorMessage, type VlsmResult } from '../api'
-import { ErrorBanner, Icon, NumberField, PageHead } from '../ui'
+import { Cidr, ErrorBanner, Icon, NumberField, PageHead } from '../ui'
 import { notify } from '../feedback'
 
 interface DeptRow {
@@ -108,7 +108,7 @@ export default function Planner() {
   return (
     <>
       <PageHead
-        title="VLSM Planner"
+        title="VLSM planner"
         sub="Describe requirements, preview the allocation, then save it as a plan"
       />
       <ErrorBanner message={error} />
@@ -276,7 +276,7 @@ export default function Planner() {
                     <tr key={a.sequence}>
                       <td className="num">{a.sequence}</td>
                       <td>{a.department}</td>
-                      <td className="mono">{a.network}</td>
+                      <td><Cidr value={a.network} /></td>
                       <td className="num">
                         {a.requested_hosts} / {a.effective_hosts}
                       </td>

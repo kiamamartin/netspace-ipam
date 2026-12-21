@@ -202,7 +202,7 @@ export default function IpAddresses() {
   return (
     <>
       <PageHead
-        title="IP Addresses"
+        title="IP addresses"
         sub="Tracked host addresses inside allocated subnets"
         actions={
           user?.role !== 'viewer' ? (

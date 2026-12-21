@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Tabs } from '@ark-ui/react/tabs'
 import { api, errorMessage, type SubnetCalcResult } from '../api'
-import { ErrorBanner, Icon, PageHead, TextField } from '../ui'
+import { Cidr, ErrorBanner, Icon, PageHead, TextField } from '../ui'
 
 type Tool = 'subnet' | 'split' | 'summarize'
 
@@ -113,7 +113,7 @@ export default function Calculator() {
 
   return (
     <>
-      <PageHead title="Subnet Calculator" sub="IPv4/IPv6 properties, splitting and summarization" />
+      <PageHead title="Subnet calculator" sub="IPv4/IPv6 properties, splitting and summarization" />
       <Tabs.Root
         value={tool}
         onValueChange={(details) => setTool(details.value as Tool)}
@@ -234,7 +234,7 @@ export default function Calculator() {
                       {splitResult.subnets.map((s, i) => (
                         <tr key={i}>
                           <td className="num">{i + 1}</td>
-                          <td className="mono">{String(s.network ?? s.cidr ?? '—')}</td>
+                          <td><Cidr value={String(s.network ?? s.cidr ?? '—')} /></td>
                           <td className="mono small">{String(s.address_range ?? '—')}</td>
                           <td className="num">{String(s.usable_hosts ?? '—')}</td>
                         </tr>

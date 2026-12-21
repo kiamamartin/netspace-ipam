@@ -10,6 +10,7 @@ import {
 import { getUser, type AuthUser } from '../auth'
 import {
   Badge,
+  Cidr,
   ErrorBanner,
   ExportButtons,
   Icon,
@@ -34,7 +35,7 @@ function PlanList() {
   return (
     <>
       <PageHead
-        title="Allocation Plans"
+        title="Allocation plans"
         sub="Saved VLSM plans — preview, activate and export"
         actions={
           <Link className="btn" to="/planner">
@@ -48,7 +49,7 @@ function PlanList() {
           <Loading label="Loading plans…" />
         ) : items.length === 0 ? (
           <div className="empty">
-            No plans saved yet. Build one in the <Link to="/planner">VLSM Planner</Link>.
+            No plans saved yet. Build one in the <Link to="/planner">VLSM planner</Link>.
           </div>
         ) : (
           <div className="table-wrap">
@@ -69,7 +70,7 @@ function PlanList() {
                     <td>
                       <Link to={`/plans/${p.id}`}>{p.name}</Link>
                     </td>
-                    <td className="mono">{p.base_network}</td>
+                    <td><Cidr value={p.base_network} /></td>
                     <td>
                       <Badge status={p.status} />
                     </td>
@@ -221,7 +222,7 @@ function PlanDetail({ user }: { user: AuthUser | null }) {
                 <tr key={a.sequence}>
                   <td className="num">{a.sequence}</td>
                   <td>{a.department}</td>
-                  <td className="mono">{a.network}</td>
+                  <td><Cidr value={a.network} /></td>
                   <td className="num">/{a.prefix_length}</td>
                   <td className="num">
                     {a.requested_hosts} / {a.effective_hosts}
