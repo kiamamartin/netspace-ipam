@@ -1,0 +1,9 @@
+dialect: postgresql
+PASS (rejected)      duplicate (site_id, vlan_id)
+PASS (rejected)      VLAN number out of range
+PASS (rejected)      managed device without site/credential
+PASS (rejected)      duplicate device hostname
+PASS (rejected)      duplicate IP assignment
+PASS (rejected)      site delete while referenced
+PASS (no plaintext column) machine tokens store hashes only
+all 7 constraint checks passed

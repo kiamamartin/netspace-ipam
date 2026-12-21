@@ -56,6 +56,43 @@ def get_current_user_strict(request: Request, db: Session = Depends(get_db)) -> 
     return user
 
 
+def require_machine_scope(*scopes: str) -> Callable[..., Any]:
+    """Dependency factory for internal automation routes (M12-AC-006).
+
+    Machine identities authenticate with ``X-Machine-Token``. User bearer
+    tokens are not accepted here: the execution plane gets its own scoped
+    identity instead of a human role. Missing/revoked/expired tokens are 401;
+    a valid token without the required scope is 403.
+    """
+    from app.services import automation_service
+
+    def dependency(request: Request, db: Session = Depends(get_db)) -> Any:
+        raw = request.headers.get("x-machine-token")
+        if not raw:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Machine token required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        token = automation_service.authenticate_machine_token(db, raw)
+        if token is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid, revoked or expired machine token",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        granted = token.scope_set()
+        missing = [s for s in scopes if s not in granted]
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Machine token is missing required scope(s): {', '.join(missing)}",
+            )
+        return token
+
+    return dependency
+
+
 def require_role(*allowed: str) -> Callable[..., Any]:
     """Dependency factory: caller must hold one of the given roles (403 otherwise)."""
 

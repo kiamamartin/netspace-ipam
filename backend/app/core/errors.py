@@ -82,6 +82,18 @@ def register_exception_handlers(app: FastAPI) -> None:
         "insufficient_capacity": 409,
         "insufficient_space": 409,
         "not_enough_subnets": 409,
+        # M12 automation inventory conflicts
+        "duplicate_code": 409,
+        "duplicate_vlan": 409,
+        "duplicate_hostname": 409,
+        "duplicate_management_ip": 409,
+        "duplicate_interface": 409,
+        "duplicate_token_name": 409,
+        "site_in_use": 409,
+        "vlan_in_use": 409,
+        "device_in_use": 409,
+        "interface_in_use": 409,
+        "ip_already_assigned": 409,
         "invalid_cidr": 422,
         "invalid_address": 422,
         "misaligned_prefix": 422,
@@ -91,6 +103,15 @@ def register_exception_handlers(app: FastAPI) -> None:
         "gateway_out_of_range": 422,
         "gateway_reserved": 422,
         "vlsm_error": 422,
+        # M12 validation failures
+        "invalid_platform": 422,
+        "hostname_invalid": 422,
+        "vlan_site_mismatch": 422,
+        "site_mismatch": 422,
+        "managed_device_requires_site": 422,
+        "invalid_credential_ref": 422,
+        "invalid_scope": 422,
+        "invalid_compliance_status": 422,
     }
 
     @app.exception_handler(ValueError)

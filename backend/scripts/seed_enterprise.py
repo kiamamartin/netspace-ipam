@@ -31,10 +31,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import text  # noqa: E402
+from sqlalchemy import bindparam, select, text  # noqa: E402
 
 from app.db.session import SessionLocal, engine  # noqa: E402
-from app.services import ipam_service  # noqa: E402
+from app.models import Subnet, Vlan  # noqa: E402
+from app.services import automation_service, ipam_service  # noqa: E402
 
 NOW = datetime.now(timezone.utc).replace(tzinfo=None)  # naive UTC, matches DB storage
 SEED = 20261016  # deterministic backdating
@@ -47,6 +48,21 @@ SEED_USERS = (
     ("operator", "operator", "NETSPACE_SEED_OPERATOR_PASSWORD"),
     ("viewer", "viewer", "NETSPACE_SEED_VIEWER_PASSWORD"),
 )
+
+# ----------------------------------------------------------------------- #
+# Site registry (M12)                                                      #
+# ----------------------------------------------------------------------- #
+SITES = [
+    # code, name, address, timezone, status
+    ("LON-HQ", "London HQ", "14 Bishopsgate, London EC2N", "Europe/London", "active"),
+    ("LON-DC1", "London DC1", "Unit 7, Meridian Park, London", "Europe/London", "active"),
+    ("MAN", "Manchester", "Trafford Park, Manchester", "Europe/London", "active"),
+    ("LEEDS", "Leeds", "Wellington Place, Leeds", "Europe/London", "active"),
+    ("GLA", "Glasgow", "Buchanan Street, Glasgow", "Europe/London", "active"),
+    ("BRISTOL", "Bristol", "Bristol office (opened through an allocation plan)", "Europe/London", "active"),
+    ("NOTTINGHAM", "Nottingham", "Reserved for the Q3 office fit-out", "Europe/London", "planned"),
+    ("MULTI", "Multi-site", "Site-agnostic shared blocks", "Europe/London", "active"),
+]
 
 # ----------------------------------------------------------------------- #
 # Departments (reusable planning defaults per org unit / site)             #
@@ -319,13 +335,67 @@ PLANS = [
     ),
 ]
 
+# ----------------------------------------------------------------------- #
+# Device inventory (M12): managed network gear plus inventory-only assets #
+# Credential references point at the secrets manager; no secrets here.     #
+# ----------------------------------------------------------------------- #
+TEMPLATE_RELEASE = "netspace-templates/2026.11.1"
+VAULT_PREFIX = "vault:netops"
+
+DEVICES = [
+    # hostname, display_name, site, platform, model, management_ip, managed, template, interfaces
+    ("core-sw-hq01", "HQ core pair SW01", "London HQ", "cisco_ios_xe", "Catalyst 9500-48Y4C", "10.10.0.1", True,
+     "templates/cisco_iosxe/core.j2",
+     [("Gi1/0/1", "access", 10, "Floor 1 access"), ("Gi1/0/2", "trunk", None, "Uplink to core pair")]),
+    ("sw-hq-it01", "HQ IT services switch", "London HQ", "cisco_ios_xe", "Catalyst 9300-48P", "10.10.10.1", True,
+     "templates/cisco_iosxe/access.j2",
+     [("Gi1/0/1", "access", 110, "IT services access"), ("Gi1/0/2", "trunk", None, "Uplink")]),
+    ("sw-man-core01", "Manchester core switch", "Manchester", "cisco_ios_xe", "Catalyst 9300-48P", "10.31.10.10", True,
+     "templates/cisco_iosxe/core.j2",
+     [("Gi1/0/1", "access", 10, "Shop-floor access"), ("Gi1/0/2", "access", 20, "Voice access")]),
+    ("sw-leeds-core01", "Leeds core switch", "Leeds", "cisco_ios_xe", "Catalyst 9200-24P", "10.32.10.10", True,
+     "templates/cisco_iosxe/core.j2",
+     [("Gi1/0/1", "access", 10, "Office access")]),
+    ("sw-gla-core01", "Glasgow core switch", "Glasgow", "cisco_ios_xe", "Catalyst 9200-24P", "10.33.10.10", True,
+     "templates/cisco_iosxe/core.j2",
+     [("Gi1/0/1", "access", 10, "Office access")]),
+    ("ftg-dmz01", "DMZ edge firewall", "London DC1", "other", "FortiGate 200F", "172.16.0.1", True,
+     "templates/edge/firewall.j2",
+     [("port1", "routed", None, "DMZ public services"), ("port2", "routed", None, "Firewall transit")]),
+    ("wlc01", "Primary wireless controller", "Multi-site", "other", "Aruba 7240XM", "10.40.0.10", True,
+     "templates/other/wlc.j2",
+     [("mgmt", "routed", None, "Controller management")]),
+    ("esx01", "Production hypervisor A1", "London DC1", "linux", "ESXi 8 host", "10.20.0.11", False, None,
+     [("vmnic0", "routed", None, "10 GbE production")]),
+    ("esx02", "Production hypervisor A2", "London DC1", "linux", "ESXi 8 host", "10.20.0.12", False, None,
+     [("vmnic0", "routed", None, "10 GbE production")]),
+    ("esx03", "Production hypervisor B1", "London DC1", "linux", "ESXi 8 host", "10.20.0.13", False, None, []),
+    ("ad-dc01", "AD DS primary", "London HQ", "windows", "Windows Server 2022", "10.10.20.10", False, None, []),
+    ("ad-dc02", "AD DS secondary", "London HQ", "windows", "Windows Server 2022", "10.10.20.11", False, None, []),
+    ("cucm01", "Call manager publisher (shared UC)", "Multi-site", "other", "Cisco CUCM 15", "10.50.0.10", False, None, []),
+    ("nvr01", "CCTV recording server", "London HQ", "windows", "Milestone XProtect", "10.60.0.10", False, None, []),
+    ("idrac-esx01", "iDRAC management ESX01", "London DC1", "other", "iDRAC 9", "10.20.20.31", False, None, []),
+]
+
 POLICY = {"growth_percent": 10.0, "utilization_warning_threshold": 80.0}
 
 
 # ----------------------------------------------------------------------- #
 # Seeding helpers                                                          #
 # ----------------------------------------------------------------------- #
-RESET_ORDER = ("ip_addresses", "subnets", "allocation_plans", "networks", "departments", "audit_events")
+RESET_ORDER = (
+    "ip_interface_assignments",
+    "device_interfaces",
+    "devices",
+    "vlans",
+    "ip_addresses",
+    "subnets",
+    "allocation_plans",
+    "networks",
+    "departments",
+    "sites",
+    "audit_events",
+)
 
 
 def seed_users(db) -> list[str]:
@@ -394,6 +464,27 @@ def reset_all(db) -> None:
     db.commit()
 
 
+def _case_update(db, table: str, column: str, values: list[tuple[int, datetime]]) -> None:
+    """Update one timestamp column for many rows in a single round trip.
+
+    A per-row loop is unusable against a remote database (the seed must also
+    run against the documented PostgreSQL store, at ~250 ms per round trip).
+    """
+    if not values:
+        return
+    whens = " ".join(f"WHEN :id{i} THEN :v{i}" for i in range(len(values)))
+    params: dict[str, object] = {}
+    for i, (rid, value) in enumerate(values):
+        params[f"id{i}"] = rid
+        params[f"v{i}"] = value
+    db.execute(
+        text(f"UPDATE {table} SET {column} = CASE id {whens} END WHERE id IN :ids").bindparams(
+            bindparam("ids", expanding=True)
+        ),
+        {**params, "ids": [rid for rid, _ in values]},
+    )
+
+
 def backdate(db) -> None:
     """Spread timestamps over the last ~8 weeks so the data feels lived-in."""
     rng = random.Random(SEED)
@@ -401,49 +492,63 @@ def backdate(db) -> None:
     def when(days: float) -> datetime:
         return NOW - timedelta(minutes=rng.uniform(0, days * 24 * 60))
 
-    for table in ("departments", "networks"):
-        rows = db.execute(text(f"SELECT id FROM {table}")).scalars().all()
-        for rid in rows:
-            t = when(60)
-            db.execute(
-                text(f"UPDATE {table} SET created_at = :t, updated_at = :t2 WHERE id = :i"),
-                {"t": t, "t2": t + timedelta(minutes=rng.uniform(0, 240)), "i": rid},
-            )
-    sub_ids = db.execute(text("SELECT id FROM subnets ORDER BY id")).scalars().all()
-    for rid in sub_ids:
-        t = when(50)
-        db.execute(
-            text("UPDATE subnets SET created_at = :t, updated_at = :t2 WHERE id = :i"),
-            {"t": t, "t2": t + timedelta(minutes=rng.uniform(0, 300)), "i": rid},
-        )
-    ip_ids = db.execute(text("SELECT id FROM ip_addresses ORDER BY id")).scalars().all()
-    for rid in ip_ids:
-        t = when(40)
-        db.execute(
-            text("UPDATE ip_addresses SET created_at = :t, updated_at = :t2 WHERE id = :i"),
-            {"t": t, "t2": t + timedelta(minutes=rng.uniform(0, 120)), "i": rid},
-        )
-    plan_ids = db.execute(text("SELECT id FROM allocation_plans ORDER BY id")).scalars().all()
-    for rid in plan_ids:
-        t = when(30)
-        db.execute(
-            text("UPDATE allocation_plans SET created_at = :t, updated_at = :t2 WHERE id = :i"),
-            {"t": t, "t2": t + timedelta(minutes=rng.uniform(0, 480)), "i": rid},
+    for table, days, spread in (
+        ("sites", 70, 240),
+        ("departments", 60, 240),
+        ("networks", 60, 240),
+        ("subnets", 50, 300),
+        ("vlans", 55, 200),
+        ("devices", 45, 200),
+        ("device_interfaces", 45, 200),
+        ("ip_interface_assignments", 45, 200),
+        ("ip_addresses", 40, 120),
+        ("allocation_plans", 30, 480),
+    ):
+        ids = db.execute(text(f"SELECT id FROM {table} ORDER BY id")).scalars().all()
+        created = [(rid, when(days)) for rid in ids]
+        _case_update(db, table, "created_at", created)
+        _case_update(
+            db,
+            table,
+            "updated_at",
+            [(rid, t + timedelta(minutes=rng.uniform(0, spread))) for rid, t in created],
         )
     # Audit trail: monotonically increasing over the window, newest last.
     audit_ids = db.execute(text("SELECT id FROM audit_events ORDER BY id")).scalars().all()
     start = NOW - timedelta(days=55)
     span = (NOW - start).total_seconds() / max(len(audit_ids), 1)
-    for offset, rid in enumerate(audit_ids):
-        t = start + timedelta(seconds=span * offset + rng.uniform(0, span * 0.9))
-        db.execute(text("UPDATE audit_events SET timestamp = :t WHERE id = :i"), {"t": t, "i": rid})
+    _case_update(
+        db,
+        "audit_events",
+        "timestamp",
+        [
+            (rid, start + timedelta(seconds=span * offset + rng.uniform(0, span * 0.9)))
+            for offset, rid in enumerate(audit_ids)
+        ],
+    )
     db.commit()
 
 
 def seed() -> None:
     db = SessionLocal()
     try:
-        # 1. departments --------------------------------------------------
+        # 1. site registry --------------------------------------------------
+        site_ids: dict[str, int] = {}
+        for code, name, address, timezone, status in SITES:
+            obj = automation_service.create_site(
+                db,
+                {
+                    "code": code,
+                    "name": name,
+                    "address": address,
+                    "timezone": timezone,
+                    "status": status,
+                },
+            )
+            site_ids[obj.name] = obj.id
+        print(f"sites:       {len(site_ids)}")
+
+        # 2. departments --------------------------------------------------
         dept_ids: dict[str, int] = {}
         for name, hosts, vlan, site, description in DEPARTMENTS:
             obj = ipam_service.create_department(
@@ -454,12 +559,13 @@ def seed() -> None:
                     "default_host_requirement": hosts,
                     "vlan_id": vlan,
                     "site": site,
+                    "site_id": site_ids.get(site),
                 },
             )
             dept_ids[obj.name] = obj.id
         print(f"departments: {len(dept_ids)}")
 
-        # 2. networks -----------------------------------------------------
+        # 3. networks -----------------------------------------------------
         net_ids: dict[str, int] = {}
         for name, cidr, environment, site, status, description in NETWORKS:
             obj = ipam_service.create_network(
@@ -469,6 +575,7 @@ def seed() -> None:
                     "cidr": cidr,
                     "environment": environment,
                     "site": site,
+                    "site_id": site_ids.get(site),
                     "status": status,
                     "description": description,
                 },
@@ -476,7 +583,7 @@ def seed() -> None:
             net_ids[obj.name] = obj.id
         print(f"networks:    {len(net_ids)}")
 
-        # 3. subnets ------------------------------------------------------
+        # 4. subnets (auto-registers site-scoped VLANs) ---------------------
         subnet_ids: dict[str, int] = {}
         for net_name, entries in SUBNETS.items():
             for name, cidr, vlan, gateway, status, description in entries:
@@ -495,9 +602,10 @@ def seed() -> None:
                 subnet_ids[obj.name] = obj.id
         print(f"subnets:     {len(subnet_ids)}")
 
-        # 4. ip addresses --------------------------------------------------
+        # 5. ip addresses --------------------------------------------------
+        ip_ids: dict[str, int] = {}
         for subnet_name, address, hostname, device, dept, status, description in IPS:
-            ipam_service.create_ip_address(
+            obj = ipam_service.create_ip_address(
                 db,
                 {
                     "subnet_id": subnet_ids[subnet_name],
@@ -509,9 +617,70 @@ def seed() -> None:
                     "description": description,
                 },
             )
+            ip_ids[address] = obj.id
         print(f"ip addresses:{len(IPS):>4}")
 
-        # 5. allocation plans ----------------------------------------------
+        # 6. devices, interfaces and IP-to-interface assignments -----------
+        device_count = interface_count = assignment_count = 0
+        for hostname, display, site_name, platform, model, mgmt_ip, managed, template, interfaces in DEVICES:
+            site_id = site_ids[site_name]
+            site_slug = site_name.lower().replace(" ", "-")
+            payload = {
+                "hostname": hostname,
+                "display_name": display,
+                "site_id": site_id,
+                "platform": platform,
+                "model": model,
+                "management_ip": mgmt_ip,
+                "status": "active",
+                "config_managed": managed,
+                "audit_enabled": managed,
+                "credential_ref": f"{VAULT_PREFIX}/{site_slug}/{hostname}" if managed else None,
+                "template_release": TEMPLATE_RELEASE if managed else None,
+                "template_path": template,
+            }
+            device = automation_service.create_device(db, payload)
+            device_count += 1
+            if mgmt_ip and mgmt_ip in ip_ids:
+                mgmt = automation_service.create_interface(
+                    db,
+                    device.id,
+                    {
+                        "name": "mgmt0",
+                        "description": "Management interface",
+                        "mode": "routed",
+                        "status": "up",
+                    },
+                )
+                interface_count += 1
+                automation_service.create_assignment(db, mgmt.id, ip_ids[mgmt_ip], actor="seed")
+                assignment_count += 1
+            for if_name, mode, vlan_number, description in interfaces:
+                vlan_ref_id = None
+                if vlan_number is not None:
+                    vlan = db.scalar(
+                        select(Vlan).where(
+                            Vlan.site_id == site_id, Vlan.vlan_id == vlan_number
+                        )
+                    )
+                    vlan_ref_id = vlan.id if vlan else None
+                automation_service.create_interface(
+                    db,
+                    device.id,
+                    {
+                        "name": if_name,
+                        "description": description,
+                        "mode": mode,
+                        "access_vlan_ref_id": vlan_ref_id,
+                        "status": "up",
+                    },
+                )
+                interface_count += 1
+        print(f"devices:     {device_count}")
+        print(f"interfaces:  {interface_count}")
+        print(f"assignments: {assignment_count}")
+
+        # 7. allocation plans ----------------------------------------------
         for name, base, departments, notes, action in PLANS:
             plan = ipam_service.create_plan(
                 db,
@@ -528,8 +697,17 @@ def seed() -> None:
                 # tag the auto-created parent network with the branch site
                 if res.get("network_id"):
                     ipam_service.update_network(
-                        db, res["network_id"], {"site": "Bristol"}
+                        db,
+                        res["network_id"],
+                        {"site": "Bristol", "site_id": site_ids["Bristol"]},
                     )
+                    # the plan committed subnets before the site was known:
+                    # dual-write their VLANs now that the network is site-scoped
+                    for subnet in db.scalars(
+                        select(Subnet).where(Subnet.network_id == res["network_id"])
+                    ):
+                        automation_service.sync_subnet_vlan(db, subnet)
+                    db.commit()
                 print(f"plan '{name}': activated, {res['subnets_created']} subnet(s) committed")
             elif action == "archive":
                 ipam_service.archive_plan(db, plan.id)
@@ -537,11 +715,11 @@ def seed() -> None:
             else:
                 print(f"plan '{name}': saved as draft")
 
-        # 6. lived-in timestamps --------------------------------------------
+        # 8. lived-in timestamps --------------------------------------------
         backdate(db)
         print("timestamps: backdated over the last 8 weeks")
 
-        # 7. authentication accounts ----------------------------------------
+        # 9. authentication accounts ----------------------------------------
         for message in seed_users(db):
             print(f"account:     {message}")
     finally:

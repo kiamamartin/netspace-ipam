@@ -1,0 +1,97 @@
+# M12 — Automation inventory migration and cutover runbook
+
+Applies to the additive migration `0004_automation_inventory` (sites, VLAN
+registry, devices/interfaces, IP-to-interface assignments, machine tokens) and
+to the legacy-field backfill it performs.
+
+## 1. Pre-flight
+
+1. Take a database backup. For the Docker/SQLite stack use
+   `./scripts/backup-restore-drill.sh`; for PostgreSQL use your provider's
+   snapshot/`pg_dump` path. Do not migrate without a restorable artifact.
+2. Record row counts *before* the upgrade:
+
+   ```sh
+   cd backend
+   .venv/bin/python scripts/backfill_report.py --output /tmp/backfill-pre.json
+   ```
+
+3. Confirm the current revision:
+
+   ```sh
+   .venv/bin/python -m alembic current
+   ```
+
+## 2. Upgrade
+
+```sh
+cd backend
+.venv/bin/python -m alembic upgrade head
+```
+
+The migration is additive and reversible. It:
+
+- creates `sites`, `vlans`, `devices`, `device_interfaces`,
+  `ip_interface_assignments`, `machine_tokens`;
+- adds nullable `networks.site_id`, `departments.site_id`,
+  `subnets.vlan_ref_id`;
+- backfills sites from distinct `networks.site` / `departments.site` text
+  (legacy text is preserved), and VLANs from `(site, subnets.vlan_id)`
+  assignments;
+- leaves `subnets.vlan_id` and `ip_addresses.device` untouched and writable.
+
+Site codes are derived deterministically from the legacy text
+(`"London HQ"` → `LONDON-HQ`, collisions suffixed `-2`, `-3`, …).
+
+## 3. Post-upgrade verification
+
+```sh
+cd backend
+.venv/bin/python scripts/backfill_report.py --output ../docs/evidence/m12/backfill-report.json
+```
+
+Review these sections; each must be empty or explicitly accepted:
+
+| Report section | Meaning |
+| --- | --- |
+| `networks_with_unmatched_site_text` | Legacy site text with no registry row |
+| `departments_with_unmatched_site_text` | Same, for departments |
+| `vlan_number_conflicts` | Same `(site, vlan)` number used by differently named subnets |
+| `subnets_missing_vlan_registry_link` | VLAN number set but no registry row linked |
+| `legacy_device_names_without_device_row` | Inventory text with no device row (expected until devices are imported) |
+| `assignments_without_legacy_device_dual_write` | Assignment exists but `ip_addresses.device` disagrees |
+| `managed_devices_missing_site_or_credential` | Violates the inventory-first rule; must be empty |
+| `interfaces_with_cross_site_vlan` | Interface VLAN from another site; must be empty |
+
+Constraint checks on PostgreSQL (the registry's deliberate guards):
+
+```sql
+-- VLAN numbers are unique per site, not globally
+SELECT site_id, vlan_id, count(*) FROM vlans GROUP BY 1,2 HAVING count(*) > 1;
+-- managed devices always carry a site and a credential reference
+SELECT id, hostname FROM devices
+WHERE (config_managed OR audit_enabled) AND (site_id IS NULL OR credential_ref IS NULL);
+-- one interface per IP address
+SELECT ip_address_id, count(*) FROM ip_interface_assignments GROUP BY 1 HAVING count(*) > 1;
+```
+
+## 4. Rollback
+
+```sh
+cd backend
+.venv/bin/python -m alembic downgrade 0003
+```
+
+Downgrade drops the six new tables and the three new columns and restores the
+v1 shape. Legacy columns (`networks.site`, `departments.site`,
+`subnets.vlan_id`, `ip_addresses.device`) are never modified by the downgrade.
+If a restore is required instead, restore the pre-flight backup.
+
+## 5. Cutover from the legacy SQLite file
+
+The repository still contains the v1 development database
+(`backend/netspace.db`). It is **not** migrated automatically by this
+milestone: the documented sequence is backup → `alembic upgrade head` on the
+target → import → row-count and foreign-key reconciliation → keep the source
+file as the rollback artifact. Until that drill is executed and recorded,
+automation against imported data must not be enabled (M12-AC-011).

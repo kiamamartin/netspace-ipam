@@ -1,0 +1,13 @@
+dialect: postgresql
+counts: sites=8, networks=12, departments=14, subnets=42, vlans=42, devices=15, device_interfaces=28, ip_interface_assignments=15, ip_addresses=82, machine_tokens=0
+networks_with_unmatched_site_text: 0
+departments_with_unmatched_site_text: 0
+vlan_number_conflicts: 0
+subnets_missing_vlan_registry_link: 0
+legacy_device_names_without_device_row: 38
+assignments_without_legacy_device_dual_write: 0
+managed_devices_missing_site_or_credential: 0
+interfaces_with_cross_site_vlan: 0
+devices_missing_interface_map: 0
+unresolved items: 38
+report: ../docs/evidence/m12/backfill-report.json

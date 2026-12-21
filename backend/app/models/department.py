@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from sqlalchemy import CheckConstraint, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from typing import TYPE_CHECKING
+
+from sqlalchemy import CheckConstraint, ForeignKey, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.models.site import Site
 
 
 class Department(Base, TimestampMixin):
@@ -22,3 +27,9 @@ class Department(Base, TimestampMixin):
     default_host_requirement: Mapped[int] = mapped_column(nullable=False, default=10)
     vlan_id: Mapped[int | None] = mapped_column(index=True)
     site: Mapped[str | None] = mapped_column(String(200), index=True)
+    #: registry link; the legacy ``site`` text stays readable (M12-AC-001)
+    site_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sites.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+
+    site_ref: Mapped["Site | None"] = relationship(lazy="selectin")

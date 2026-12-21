@@ -25,6 +25,7 @@ class NetworkCreate(BaseModel):
     description: str | None = None
     environment: Environment = "production"
     site: str | None = Field(None, max_length=200)
+    site_id: int | None = None
     status: NetworkStatus = "active"
 
 
@@ -33,6 +34,7 @@ class NetworkUpdate(BaseModel):
     description: str | None = None
     environment: Environment | None = None
     site: str | None = Field(None, max_length=200)
+    site_id: int | None = None
     status: NetworkStatus | None = None
 
 
@@ -44,6 +46,7 @@ class SubnetSummary(ORMModel):
     cidr: str
     prefix_length: int
     vlan_id: int | None = None
+    vlan_ref_id: int | None = None
     gateway: str | None = None
     status: SubnetStatus
     description: str | None = None
@@ -63,6 +66,7 @@ class NetworkRead(ORMModel):
     description: str | None = None
     environment: Environment
     site: str | None = None
+    site_id: int | None = None
     status: NetworkStatus
     created_at: datetime
     updated_at: datetime
@@ -147,6 +151,7 @@ class DepartmentCreate(BaseModel):
     default_host_requirement: int = Field(10, ge=1, le=2**31)
     vlan_id: int | None = Field(None, ge=1, le=4094)
     site: str | None = Field(None, max_length=200)
+    site_id: int | None = None
 
 
 class DepartmentUpdate(BaseModel):
@@ -155,6 +160,7 @@ class DepartmentUpdate(BaseModel):
     default_host_requirement: int | None = Field(None, ge=1, le=2**31)
     vlan_id: int | None = Field(None, ge=1, le=4094)
     site: str | None = Field(None, max_length=200)
+    site_id: int | None = None
 
 
 class DepartmentRead(ORMModel):
@@ -164,6 +170,7 @@ class DepartmentRead(ORMModel):
     default_host_requirement: int
     vlan_id: int | None = None
     site: str | None = None
+    site_id: int | None = None
     created_at: datetime
     updated_at: datetime
 

@@ -18,6 +18,7 @@ from app.schemas.inventory import (
     AllocationPolicyInput,
     VLSMDepartment,
 )
+from app.services import automation_service
 from app.services.subnet_calculator import (
     SubnetCalculationError,
     parse_network,
@@ -93,13 +94,20 @@ def create_network(db: Session, data: dict[str, Any], actor: str | None = None) 
     existing_cidr = db.scalar(select(Network).where(Network.cidr == str(net)))
     if existing_cidr:
         raise ValueError("duplicate_cidr")
+    site_id = data.get("site_id")
+    site_text = data.get("site")
+    if site_id is not None:
+        # registry link; the legacy site text mirrors the registry name
+        site = automation_service.get_site(db, site_id)
+        site_text = site_text or site.name
     obj = Network(
         name=data["name"].strip(),
         cidr=str(net),
         family=net.version,
         description=data.get("description"),
         environment=data.get("environment", "production"),
-        site=data.get("site"),
+        site=site_text,
+        site_id=site_id,
         status=data.get("status", "active"),
     )
     db.add(obj)
@@ -162,6 +170,7 @@ def list_networks(
             "family": r.family,
             "environment": r.environment,
             "site": r.site,
+            "site_id": r.site_id,
             "status": r.status,
             "description": r.description,
             "created_at": r.created_at.isoformat() if r.created_at else None,
@@ -191,6 +200,7 @@ def network_detail(db: Session, network_id: int) -> dict[str, Any]:
             "family": obj.family,
             "environment": obj.environment,
             "site": obj.site,
+            "site_id": obj.site_id,
             "status": obj.status,
             "description": obj.description,
             "created_at": obj.created_at.isoformat() if obj.created_at else None,
@@ -213,6 +223,7 @@ def subnet_summary_data(s: Subnet) -> dict[str, Any]:
         "cidr": s.cidr,
         "prefix_length": s.prefix_length,
         "vlan_id": s.vlan_id,
+        "vlan_ref_id": s.vlan_ref_id,
         "gateway": s.gateway,
         "status": s.status,
         "description": s.description,
@@ -269,6 +280,11 @@ def update_network(
         obj.environment = data["environment"]
     if "site" in data:
         obj.site = data["site"]
+    if "site_id" in data:
+        site_id = data["site_id"]
+        if site_id is not None:
+            obj.site = automation_service.get_site(db, site_id).name
+        obj.site_id = site_id
     if "description" in data:
         obj.description = data["description"]
     if "status" in data:
@@ -347,6 +363,7 @@ def create_subnet(db: Session, data: dict[str, Any], actor: str | None = None) -
         obj.owner = data.get("owner")
         obj.location = data.get("location")
         db.flush()
+        automation_service.sync_subnet_vlan(db, obj)
     else:
         obj = Subnet(
             network_id=parent.id,
@@ -357,12 +374,12 @@ def create_subnet(db: Session, data: dict[str, Any], actor: str | None = None) -
             gateway=data.get("gateway"),
             status=data.get("status", "allocated"),
             description=data.get("description"),
-            owner=data.get("owner"),
-            location=data.get("location"),
+            owner=data.get("owner"),                location=data.get("location"),
         )
         db.add(obj)
         try:
             db.flush()
+            automation_service.sync_subnet_vlan(db, obj)
         except IntegrityError:
             # a concurrent request raced us to the same (network_id, cidr)
             db.rollback()
@@ -455,6 +472,7 @@ def list_subnets(
             "cidr": r.cidr,
             "prefix_length": r.prefix_length,
             "vlan_id": r.vlan_id,
+            "vlan_ref_id": r.vlan_ref_id,
             "gateway": r.gateway,
             "status": r.status,
             "description": r.description,
@@ -508,7 +526,11 @@ def update_subnet(
         obj.owner = data["owner"]
     if "location" in data:
         obj.location = data["location"]
+    if "vlan_id" in data:
+        obj.vlan_id = data["vlan_id"]
     db.flush()
+    # keep the VLAN registry dual-written when the legacy field changes
+    automation_service.sync_subnet_vlan(db, obj)
     _audit(db, "subnet", obj.id, "update", f"Updated subnet {obj.name} ({obj.cidr})", actor=actor)
     db.commit()
     db.refresh(obj)
@@ -815,12 +837,17 @@ def create_department(db: Session, data: dict[str, Any], actor: str | None = Non
     )
     if dup:
         raise ValueError("duplicate_name")
+    site_id = data.get("site_id")
+    site_text = data.get("site")
+    if site_id is not None:
+        site_text = site_text or automation_service.get_site(db, site_id).name
     obj = Department(
         name=data["name"].strip(),
         description=data.get("description"),
         default_host_requirement=data.get("default_host_requirement", 10),
         vlan_id=data.get("vlan_id"),
-        site=data.get("site"),
+        site=site_text,
+        site_id=site_id,
     )
     db.add(obj)
     db.flush()
@@ -844,6 +871,7 @@ def list_departments(db: Session, *, page: int, page_size: int, q: str | None) -
             "default_host_requirement": r.default_host_requirement,
             "vlan_id": r.vlan_id,
             "site": r.site,
+            "site_id": r.site_id,
             "created_at": r.created_at.isoformat() if r.created_at else None,
             "updated_at": r.updated_at.isoformat() if r.updated_at else None,
         }
@@ -877,6 +905,11 @@ def update_department(
         obj.vlan_id = data["vlan_id"]
     if "site" in data:
         obj.site = data["site"]
+    if "site_id" in data:
+        site_id = data["site_id"]
+        if site_id is not None:
+            obj.site = automation_service.get_site(db, site_id).name
+        obj.site_id = site_id
     db.flush()
     _audit(db, "department", obj.id, "update", f"Updated department {obj.name}", actor=actor)
     db.commit()

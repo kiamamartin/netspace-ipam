@@ -12,6 +12,7 @@ from app.models.base import Base, TimestampMixin
 if TYPE_CHECKING:
     from app.models.ip_address import IPAddress
     from app.models.network import Network
+    from app.models.vlan import Vlan
 
 
 class Subnet(Base, TimestampMixin):
@@ -34,6 +35,10 @@ class Subnet(Base, TimestampMixin):
     cidr: Mapped[str] = mapped_column(String(64), nullable=False)
     prefix_length: Mapped[int] = mapped_column(nullable=False)
     vlan_id: Mapped[int | None] = mapped_column(index=True)
+    #: registry link, dual-written with the legacy ``vlan_id`` (M12-AC-002)
+    vlan_ref_id: Mapped[int | None] = mapped_column(
+        ForeignKey("vlans.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     gateway: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="allocated", index=True)
     description: Mapped[str | None] = mapped_column(Text)
@@ -41,6 +46,7 @@ class Subnet(Base, TimestampMixin):
     location: Mapped[str | None] = mapped_column(String(200))
 
     network: Mapped["Network"] = relationship(back_populates="subnets")
+    vlan_ref: Mapped["Vlan | None"] = relationship(lazy="selectin")
     ip_addresses: Mapped[list["IPAddress"]] = relationship(
         back_populates="subnet", cascade="all, delete-orphan", lazy="selectin"
     )
