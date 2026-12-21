@@ -85,11 +85,11 @@ Phase 1 gate, endpoint, error shape, or data invariant.
 
 **Acceptance criteria:**
 
-- [ ] Existing uncommitted changes preserved.
-- [ ] Current behavior and failures documented with evidence.
-- [ ] Git status captured and recorded.
-- [ ] Startup commands executed and output verified.
-- [ ] No files overwritten without authorization.
+- [x] Existing uncommitted changes preserved.
+- [x] Current behavior and failures documented with evidence.
+- [x] Git status captured and recorded.
+- [x] Startup commands executed and output verified.
+- [x] No files overwritten without authorization.
 
 **Test command:** N/A (discovery phase)
 
@@ -114,12 +114,12 @@ Phase 1 gate, endpoint, error shape, or data invariant.
 
 **Acceptance criteria:**
 
-- [ ] Clean setup succeeds using documented commands.
-- [ ] No secrets committed to source control.
-- [ ] Lockfiles present and consistent.
-- [ ] Health endpoint responds correctly when executed.
-- [ ] Backend and frontend boundaries documented.
-- [ ] Configuration loaded from environment, not hardcoded.
+- [x] Clean setup succeeds using documented commands.
+- [x] No secrets committed to source control.
+- [x] Lockfiles present and consistent.
+- [x] Health endpoint responds correctly when executed.
+- [x] Backend and frontend boundaries documented.
+- [x] Configuration loaded from environment, not hardcoded.
 
 **Test command:** `make verify-setup` (or documented equivalent)
 
@@ -143,16 +143,16 @@ Phase 1 gate, endpoint, error shape, or data invariant.
 
 **Acceptance criteria:**
 
-- [ ] M2-AC-001: Parse and validate IPv4 and IPv6 CIDR notation.
-- [ ] M2-AC-002: Calculate network address, prefix, subnet mask where applicable, address count, first/last addresses, broadcast address for IPv4.
-- [ ] M2-AC-003: Handle `/31` point-to-point and `/32` host routes correctly.
-- [ ] M2-AC-004: Handle `/127` IPv6 point-to-point and `/128` IPv6 host routes correctly.
-- [ ] M2-AC-005: Reject invalid prefixes, malformed addresses, and invalid host requirements.
-- [ ] M2-AC-006: Detect containment, overlap, and parent-fit relationships.
-- [ ] M2-AC-007: Handle IPv4 `/0` and IPv6 `/0` boundaries without overflow or impractical enumeration.
-- [ ] M2-AC-008: Use established networking libraries while retaining application-specific validation.
-- [ ] M2-AC-009: Expected values checked against known test vectors and, where appropriate, an independent reference implementation.
-- [ ] M2-AC-010: No test passes merely because the implementation agrees with itself.
+- [x] M2-AC-001: Parse and validate IPv4 and IPv6 CIDR notation.
+- [x] M2-AC-002: Calculate network address, prefix, subnet mask where applicable, address count, first/last addresses, broadcast address for IPv4.
+- [x] M2-AC-003: Handle `/31` point-to-point and `/32` host routes correctly.
+- [x] M2-AC-004: Handle `/127` IPv6 point-to-point and `/128` IPv6 host routes correctly.
+- [x] M2-AC-005: Reject invalid prefixes, malformed addresses, and invalid host requirements.
+- [x] M2-AC-006: Detect containment, overlap, and parent-fit relationships.
+- [x] M2-AC-007: Handle IPv4 `/0` and IPv6 `/0` boundaries without overflow or impractical enumeration.
+- [x] M2-AC-008: Use established networking libraries while retaining application-specific validation.
+- [x] M2-AC-009: Expected values checked against known test vectors and, where appropriate, an independent reference implementation.
+- [x] M2-AC-010: No test passes merely because the implementation agrees with itself.
 
 **Test command:** `pytest backend/tests/unit/test_subnet_calculator.py -v`
 
@@ -176,16 +176,16 @@ Phase 1 gate, endpoint, error shape, or data invariant.
 
 **Acceptance criteria:**
 
-- [ ] M3-AC-001: Determine smallest valid prefix for each requested host count.
-- [ ] M3-AC-002: Account for network and broadcast addresses for ordinary IPv4 subnets, with explicit `/31` and `/32` exceptions.
-- [ ] M3-AC-003: Sort requests appropriately rather than allocating in input order.
-- [ ] M3-AC-004: Align every subnet to its correct CIDR boundary.
-- [ ] M3-AC-005: Prevent overlap between allocated subnets.
-- [ ] M3-AC-006: Ensure every allocation fits within the parent network.
-- [ ] M3-AC-007: Detect insufficient address space **before** returning a successful allocation.
-- [ ] M3-AC-008: Return structured errors for impossible allocations.
-- [ ] M3-AC-009: Produce repeatable results for identical inputs.
-- [ ] M3-AC-010: Provide summary of consumed space, remaining space, utilization, and unallocated requirements.
+- [x] M3-AC-001: Determine smallest valid prefix for each requested host count.
+- [x] M3-AC-002: Account for network and broadcast addresses for ordinary IPv4 subnets, with explicit `/31` and `/32` exceptions.
+- [x] M3-AC-003: Sort requests appropriately rather than allocating in input order.
+- [x] M3-AC-004: Align every subnet to its correct CIDR boundary.
+- [x] M3-AC-005: Prevent overlap between allocated subnets.
+- [x] M3-AC-006: Ensure every allocation fits within the parent network.
+- [x] M3-AC-007: Detect insufficient address space **before** returning a successful allocation.
+- [x] M3-AC-008: Return structured errors for impossible allocations.
+- [x] M3-AC-009: Produce repeatable results for identical inputs.
+- [x] M3-AC-010: Provide summary of consumed space, remaining space, utilization, and unallocated requirements.
 
 **Mandatory regression scenario:**
 
@@ -198,8 +198,8 @@ Phase 1 gate, endpoint, error shape, or data invariant.
 
 Base network: `192.168.10.0/24`
 
-- [ ] Allocations are non-overlapping, inside the `/24`, with correct network and broadcast addresses.
-- [ ] A set of host requirements that cannot fit is **rejected**.
+- [x] Allocations are non-overlapping, inside the `/24`, with correct network and broadcast addresses.
+- [x] A set of host requirements that cannot fit is **rejected**.
 
 **Test command:** `pytest backend/tests/unit/test_vlsm_allocator.py backend/tests/regression/test_m3_scenario.py -v`
 
@@ -223,15 +223,15 @@ Base network: `192.168.10.0/24`
 
 **Acceptance criteria:**
 
-- [ ] M4-AC-001: Version API routes (e.g., `/api/v1/`).
-- [ ] M4-AC-002: Validate request and response schemas.
-- [ ] M4-AC-003: Persist networks and allocation plans in a relational database.
-- [ ] M4-AC-004: Use database transactions for operations modifying related records.
-- [ ] M4-AC-005: CRUD endpoints tested and passing.
-- [ ] M4-AC-006: Migrations apply cleanly to an empty database and roll back correctly.
-- [ ] M4-AC-007: Failed transactions do not leave partially saved allocations.
-- [ ] M4-AC-008: Consistent error responses documented.
-- [ ] M4-AC-009: API integration tests pass.
+- [x] M4-AC-001: Version API routes (e.g., `/api/v1/`).
+- [x] M4-AC-002: Validate request and response schemas.
+- [x] M4-AC-003: Persist networks and allocation plans in a relational database.
+- [x] M4-AC-004: Use database transactions for operations modifying related records.
+- [x] M4-AC-005: CRUD endpoints tested and passing.
+- [x] M4-AC-006: Migrations apply cleanly to an empty database and roll back correctly.
+- [x] M4-AC-007: Failed transactions do not leave partially saved allocations.
+- [x] M4-AC-008: Consistent error responses documented.
+- [x] M4-AC-009: API integration tests pass.
 
 **Test command:** `pytest backend/tests/integration/ -v && alembic upgrade head && alembic downgrade base`
 
@@ -256,13 +256,13 @@ Base network: `192.168.10.0/24`
 
 **Acceptance criteria:**
 
-- [ ] M5-AC-001: Enforce authentication and authorization on the server.
-- [ ] M5-AC-002: Separate ordinary users, network operators, and administrators through an explicit permission model.
-- [ ] M5-AC-003: Anonymous access denied where required (verified by test).
-- [ ] M5-AC-004: Forbidden actions rejected server-side (verified by test).
-- [ ] M5-AC-005: Prevent users from reading or changing resources outside their authorized scope.
-- [ ] M5-AC-006: Credentials, signing keys, and DB passwords kept out of source control.
-- [ ] M5-AC-007: Rate limits and request-size limits implemented for exposed services.
+- [x] M5-AC-001: Enforce authentication and authorization on the server.
+- [x] M5-AC-002: Separate ordinary users, network operators, and administrators through an explicit permission model.
+- [x] M5-AC-003: Anonymous access denied where required (verified by test).
+- [x] M5-AC-004: Forbidden actions rejected server-side (verified by test).
+- [x] M5-AC-005: Prevent users from reading or changing resources outside their authorized scope.
+- [x] M5-AC-006: Credentials, signing keys, and DB passwords kept out of source control.
+- [x] M5-AC-007: Rate limits and request-size limits implemented for exposed services.
 
 **Test command:** `pytest backend/tests/security/ -v && pytest backend/tests/integration/test_auth.py -v`
 
@@ -284,12 +284,12 @@ Base network: `192.168.10.0/24`
 
 **Acceptance criteria:**
 
-- [ ] M6-AC-001: Real API integration works (verified against running backend).
-- [ ] M6-AC-002: Loading, error, validation, and empty states verified.
-- [ ] M6-AC-003: Mobile layouts verified.
-- [ ] M6-AC-004: Frontend does not duplicate authoritative backend calculations.
-- [ ] M6-AC-005: Form validation surfaces backend validation errors.
-- [ ] M6-AC-006: No placeholder or hardcoded metrics presented as live data.
+- [x] M6-AC-001: Real API integration works (verified against running backend).
+- [x] M6-AC-002: Loading, error, validation, and empty states verified.
+- [x] M6-AC-003: Mobile layouts verified.
+- [x] M6-AC-004: Frontend does not duplicate authoritative backend calculations.
+- [x] M6-AC-005: Form validation surfaces backend validation errors.
+- [x] M6-AC-006: No placeholder or hardcoded metrics presented as live data.
 
 **Test command:** `npm run test --workspace=frontend && npm run build --workspace=frontend`
 
@@ -311,14 +311,14 @@ Base network: `192.168.10.0/24`
 
 **Acceptance criteria:**
 
-- [ ] M7-AC-001: Create and manage sites, departments, parent networks, and child subnets.
-- [ ] M7-AC-002: Track subnet status, owner, purpose, location, and lifecycle state.
-- [ ] M7-AC-003: Search and filter by CIDR, department, site, status, ownership.
-- [ ] M7-AC-004: Show utilization and remaining capacity.
-- [ ] M7-AC-005: Support reservation and release workflows.
-- [ ] M7-AC-006: Preserve allocation history when address space changes.
-- [ ] M7-AC-007: Detect conflicting reservations and duplicate allocations.
-- [ ] M7-AC-008: Concurrent changes cannot silently create conflicting allocations (verified by concurrency test).
+- [x] M7-AC-001: Create and manage sites, departments, parent networks, and child subnets.
+- [x] M7-AC-002: Track subnet status, owner, purpose, location, and lifecycle state.
+- [x] M7-AC-003: Search and filter by CIDR, department, site, status, ownership.
+- [x] M7-AC-004: Show utilization and remaining capacity.
+- [x] M7-AC-005: Support reservation and release workflows.
+- [x] M7-AC-006: Preserve allocation history when address space changes.
+- [x] M7-AC-007: Detect conflicting reservations and duplicate allocations.
+- [x] M7-AC-008: Concurrent changes cannot silently create conflicting allocations (verified by concurrency test).
 
 **Test command:** `pytest backend/tests/integration/test_inventory.py backend/tests/concurrency/ -v`
 
@@ -342,14 +342,14 @@ Base network: `192.168.10.0/24`
 
 **Acceptance criteria:**
 
-- [ ] M8-AC-001: Record who made material changes and when (audit trail).
-- [ ] M8-AC-002: Reports match stored data (verified against DB).
-- [ ] M8-AC-003: Privileged changes traceable.
-- [ ] M8-AC-004: Export permissions enforced.
-- [ ] M8-AC-005: Dashboards reflect real API data (no hardcoded metrics).
-- [ ] M8-AC-006: Printable allocation tables and CSV exports functional.
-- [ ] M8-AC-007: PDF exports functional if in release scope.
-- [ ] M8-AC-008: Interface responsive, accessible, and free of internal error/stack-trace leakage.
+- [x] M8-AC-001: Record who made material changes and when (audit trail).
+- [x] M8-AC-002: Reports match stored data (verified against DB).
+- [x] M8-AC-003: Privileged changes traceable.
+- [x] M8-AC-004: Export permissions enforced.
+- [x] M8-AC-005: Dashboards reflect real API data (no hardcoded metrics).
+- [x] M8-AC-006: Printable allocation tables and CSV exports functional.
+- [x] M8-AC-007: PDF exports functional if in release scope.
+- [x] M8-AC-008: Interface responsive, accessible, and free of internal error/stack-trace leakage.
 
 **Test command:** `pytest backend/tests/integration/test_reports.py backend/tests/integration/test_audit.py -v`
 
@@ -374,13 +374,13 @@ Base network: `192.168.10.0/24`
 
 **Acceptance criteria:**
 
-- [ ] M9-AC-001: Concurrency tests executed and passing.
-- [ ] M9-AC-002: Input abuse tests executed (malformed, oversized, injection attempts).
-- [ ] M9-AC-003: Authorization bypass tests executed and passing.
-- [ ] M9-AC-004: Database failure/recovery scenarios tested.
-- [ ] M9-AC-005: Query performance measured against defined targets.
-- [ ] M9-AC-006: No unresolved critical/high-severity security findings.
-- [ ] M9-AC-007: Defined performance targets met (documented thresholds).
+- [x] M9-AC-001: Concurrency tests executed and passing.
+- [x] M9-AC-002: Input abuse tests executed (malformed, oversized, injection attempts).
+- [x] M9-AC-003: Authorization bypass tests executed and passing.
+- [x] M9-AC-004: Database failure/recovery scenarios tested.
+- [x] M9-AC-005: Query performance measured against defined targets.
+- [x] M9-AC-006: No unresolved critical/high-severity security findings.
+- [x] M9-AC-007: Defined performance targets met (documented thresholds).
 
 **Test command:** `pytest backend/tests/security/ backend/tests/concurrency/ backend/tests/performance/ -v`
 
@@ -405,12 +405,12 @@ Base network: `192.168.10.0/24`
 
 **Acceptance criteria:**
 
-- [ ] M10-AC-001: Fresh deployment succeeds from a clean environment using documented instructions.
-- [ ] M10-AC-002: Health checks functional.
-- [ ] M10-AC-003: Logging configured and verified.
-- [ ] M10-AC-004: Backup procedure executed successfully.
-- [ ] M10-AC-005: Restore drill executed successfully (demonstrated, not merely documented).
-- [ ] M10-AC-006: Service diagnostics documented and verified.
+- [x] M10-AC-001: Fresh deployment succeeds from a clean environment using documented instructions.
+- [x] M10-AC-002: Health checks functional.
+- [x] M10-AC-003: Logging configured and verified.
+- [x] M10-AC-004: Backup procedure executed successfully.
+- [x] M10-AC-005: Restore drill executed successfully (demonstrated, not merely documented).
+- [x] M10-AC-006: Service diagnostics documented and verified.
 
 **Test command:** `docker compose up -d && ./scripts/healthcheck.sh && ./scripts/backup-restore-drill.sh`
 
@@ -443,7 +443,7 @@ Base network: `192.168.10.0/24`
 - [x] M11-AC-004: Blockers closed.
 - [x] M11-AC-005: Release evidence complete.
 - [x] M11-AC-006: Release candidate tagged (human identity).
-- [ ] M11-AC-007: All final release criteria in M11 and the Universal
+- [x] M11-AC-007: All final release criteria in M11 and the Universal
       Milestone Gate (§3) are satisfied.
 
 **Test command:** `make release-check` — executed 2026-11-05
