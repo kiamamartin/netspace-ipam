@@ -233,3 +233,29 @@ def test_plan_activation_reuses_released_space(client: TestClient) -> None:
     assert r.status_code == 200, r.text
     rows = client.get("/api/v1/subnets", params={"network_id": net_id}).json()["items"]
     assert sorted(s["status"] for s in rows) == ["allocated", "allocated"]
+
+
+def test_plan_activation_registers_subnet_vlans(client: TestClient) -> None:
+    """Activated subnets dual-write their VLANs into the site registry, like manual creation."""
+    site = client.post("/api/v1/sites", json={"code": "LON-HQ", "name": "London HQ", "timezone": "Europe/London"})
+    assert site.status_code == 201, site.text
+    site_id = site.json()["id"]
+    net = client.post("/api/v1/networks", json={"name": "HQ", "cidr": "192.168.10.0/24", "site_id": site_id})
+    assert net.status_code == 201, net.text
+    plan = _save_plan(
+        client,
+        payload={
+            "base_network": "192.168.10.0/24",
+            "departments": [
+                {"name": "Administration", "required_hosts": 50, "vlan_id": 10},
+                {"name": "ICT", "required_hosts": 25, "vlan_id": 20},
+            ],
+        },
+    )
+
+    r = client.post(f"/api/v1/allocation-plans/{plan['id']}/activate")
+    assert r.status_code == 200, r.text
+    vlans = client.get("/api/v1/vlans", params={"site_id": site_id}).json()["items"]
+    assert sorted(v["vlan_id"] for v in vlans) == [10, 20]
+    subnets = client.get("/api/v1/subnets", params={"network_id": net.json()["id"]}).json()["items"]
+    assert all(s["vlan_ref_id"] is not None for s in subnets), subnets

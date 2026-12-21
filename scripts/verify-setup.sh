@@ -25,7 +25,7 @@ gate() { # name -> exit-code-capturing pipeline required
 [ "$failures" -eq 0 ] || cat /tmp/m1_pip_check.txt
 
 # 3. lockfile exists and matches environment snapshot
-sha_current=$("$PY" -m pip freeze | sort -du | sha256sum | cut -d' ' -f1)
+sha_current=$("$PY" -m pip freeze --exclude-editable | sort -du | sha256sum | cut -d' ' -f1)
 sha_lock=$(sort -du backend/requirements.lock | sha256sum | cut -d' ' -f1)
 [ "$sha_current" = "$sha_lock" ]; gate $? "requirements.lock consistent with venv snapshot"
 

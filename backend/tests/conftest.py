@@ -17,6 +17,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.api.v1.auth import LOGIN_LIMITER  # noqa: E402
+from app.api.v1.neon_auth import SESSION_LIMITER  # noqa: E402
 from app.db.session import engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
@@ -28,6 +29,7 @@ def client() -> TestClient:
     Base.metadata.drop_all(bind=engine)
     init_db()
     LOGIN_LIMITER.reset()
+    SESSION_LIMITER.reset()
     with TestClient(app) as test_client:
         yield test_client
 

@@ -14,13 +14,14 @@ import time
 from typing import Any
 
 import jwt
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from jwt import PyJWKClient
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.core.rate_limit import build_rate_limiter
 from app.core.security import (
     DEFAULT_EXPIRES_MINUTES,
     USER_ROLES,
@@ -33,6 +34,14 @@ from app.models.user import User
 
 router = APIRouter()
 settings = get_settings()
+
+# The session exchange is public and provisions users, so it is rate limited per
+# client IP like the v1 password login (shared through Redis when configured).
+_SESSION_WINDOW_SECONDS = 60
+_SESSION_MAX_ATTEMPTS = 10
+SESSION_LIMITER = build_rate_limiter(
+    settings.redis_url, "neon-session", _SESSION_MAX_ATTEMPTS, _SESSION_WINDOW_SECONDS
+)
 
 
 class NeonIdentity(BaseModel):
@@ -158,6 +167,7 @@ def neon_me(authorization: str | None = Header(default=None)) -> NeonIdentity:
     summary="Exchange a Neon Auth JWT for an application session",
 )
 def neon_session(
+    request: Request,
     authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> NeonSessionOut:
@@ -169,6 +179,12 @@ def neon_session(
     a second credential. v1 login is untouched and disabled accounts stay
     disabled.
     """
+    client_ip = request.client.host if request.client else "unknown"
+    if not SESSION_LIMITER.hit(client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many sign-in attempts; retry in a minute",
+        )
     claims = _require_bearer(authorization)
     email = str(claims.get("email") or "").strip().lower()
     if not email:

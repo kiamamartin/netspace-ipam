@@ -41,7 +41,6 @@ from app.models import (
 from app.models.audit import AuditEvent
 
 PLATFORMS = ("cisco_ios_xe", "arista_eos", "cisco_nxos", "linux", "windows", "other")
-MACHINE_SCOPES = ("inventory:read", "desired-state:read", "compliance:write", "jobs:create")
 KIND_SCOPES: dict[str, tuple[str, ...]] = {
     # read inventory + report findings, no inventory writes, no job creation
     "auditor": ("inventory:read", "desired-state:read", "compliance:write"),
