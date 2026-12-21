@@ -89,9 +89,30 @@ If a restore is required instead, restore the pre-flight backup.
 
 ## 5. Cutover from the legacy SQLite file
 
-The repository still contains the v1 development database
-(`backend/netspace.db`). It is **not** migrated automatically by this
-milestone: the documented sequence is backup → `alembic upgrade head` on the
-target → import → row-count and foreign-key reconciliation → keep the source
-file as the rollback artifact. Until that drill is executed and recorded,
-automation against imported data must not be enabled (M12-AC-011).
+`scripts/sqlite_to_postgres_cutover.py` performs the whole sequence: backup
+(SQLite online backup + SHA-256) → upgrade a staged copy to head (the source
+file is never modified) → upgrade the empty PostgreSQL target to head → copy
+all tables in foreign-key order with IDs preserved, in one transaction →
+advance the id sequences → reconcile row counts, id sets and foreign keys →
+verify the backup is unmodified and intact. It refuses a non-empty target.
+
+```sh
+cd backend
+NETSPACE_CUTOVER_TARGET_URL='postgresql+psycopg://…' \
+  .venv/bin/python scripts/sqlite_to_postgres_cutover.py \
+  --source netspace.db --workdir <backup-dir> --report cutover-report.json
+```
+
+The target URL comes from the environment so credentials stay out of shell
+history and the report. Exit status is non-zero unless `result` is `PASS`.
+
+**Rollback** is the backup *and* the pre-M12 release together: redeploy
+`netspace-v1.0.0-rc1` (schema `0003`) with `NETSPACE_DATABASE_URL` pointing at
+the backup file, then discard the target. Current code cannot run on the backup
+(it expects the `0004`+ schema). Drill evidence:
+`docs/evidence/m12/cutover-report.json` (359 rows, 13 tables, no mismatches or
+orphans) and a recorded boot of `v1.0.0-rc1` on the backup (health 200, 12
+networks / 42 subnets, matching pre-cutover counts).
+
+Automation against imported data must not be enabled until this drill passes
+on the real target (M12-AC-011).

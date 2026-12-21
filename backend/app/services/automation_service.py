@@ -817,8 +817,9 @@ def issue_machine_token(
     if db.scalar(select(MachineToken).where(MachineToken.name == data["name"])):
         raise ValueError("duplicate_token_name")
     scopes = data.get("scopes") or list(KIND_SCOPES[data["kind"]])
-    unknown = sorted(set(scopes) - set(MACHINE_SCOPES))
-    if unknown:
+    # explicit scopes may narrow a kind's ceiling, never widen it: an auditor
+    # token can never carry jobs:create (M12-AC-006)
+    if set(scopes) - set(KIND_SCOPES[data["kind"]]):
         raise ValueError("invalid_scope")
     raw = "nsp_" + secrets.token_urlsafe(32)
     token = MachineToken(

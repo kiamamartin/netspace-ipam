@@ -1,0 +1,103 @@
+{
+  "backup": {
+    "file": "pre-cutover-20261221T180403Z.db",
+    "revision": "0003",
+    "row_counts": {
+      "alembic_version": 1,
+      "allocation_plans": 3,
+      "audit_events": 153,
+      "departments": 14,
+      "ip_addresses": 82,
+      "networks": 12,
+      "subnets": 42,
+      "users": 3
+    },
+    "sha256": "ad3ab46e62a9ec0800b1a7b7acdfa35f3363c1777b7cede8fa85cf8f0d9538cd"
+  },
+  "copied": {
+    "allocation_plans": 3,
+    "audit_events": 153,
+    "departments": 14,
+    "device_interfaces": 0,
+    "devices": 0,
+    "ip_addresses": 82,
+    "ip_interface_assignments": 0,
+    "machine_tokens": 0,
+    "networks": 12,
+    "sites": 8,
+    "subnets": 42,
+    "users": 3,
+    "vlans": 42
+  },
+  "finished_at": "2026-12-21T18:04:04.740696+00:00",
+  "reconciliation": {
+    "row_and_id_mismatches": [],
+    "staged_fk_violations": 0,
+    "tables": {
+      "allocation_plans": {
+        "staged_rows": 3,
+        "target_rows": 3
+      },
+      "audit_events": {
+        "staged_rows": 153,
+        "target_rows": 153
+      },
+      "departments": {
+        "staged_rows": 14,
+        "target_rows": 14
+      },
+      "device_interfaces": {
+        "staged_rows": 0,
+        "target_rows": 0
+      },
+      "devices": {
+        "staged_rows": 0,
+        "target_rows": 0
+      },
+      "ip_addresses": {
+        "staged_rows": 82,
+        "target_rows": 82
+      },
+      "ip_interface_assignments": {
+        "staged_rows": 0,
+        "target_rows": 0
+      },
+      "machine_tokens": {
+        "staged_rows": 0,
+        "target_rows": 0
+      },
+      "networks": {
+        "staged_rows": 12,
+        "target_rows": 12
+      },
+      "sites": {
+        "staged_rows": 8,
+        "target_rows": 8
+      },
+      "subnets": {
+        "staged_rows": 42,
+        "target_rows": 42
+      },
+      "users": {
+        "staged_rows": 3,
+        "target_rows": 3
+      },
+      "vlans": {
+        "staged_rows": 42,
+        "target_rows": 42
+      }
+    },
+    "target_fk_orphans": []
+  },
+  "result": "PASS",
+  "rollback": {
+    "backup_integrity": "ok",
+    "backup_row_counts_match_pre_cutover": true,
+    "backup_unmodified": true,
+    "procedure": "redeploy the pre-M12 release (netspace-v1.0.0-rc1, schema 0003) with NETSPACE_DATABASE_URL pointing at the backup; the target can be discarded"
+  },
+  "source": "netspace.db",
+  "staged_revision": "0005",
+  "started_at": "2026-12-21T18:04:03.508329+00:00",
+  "target_revision": "0005"
+}

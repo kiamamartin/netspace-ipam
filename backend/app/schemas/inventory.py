@@ -265,6 +265,7 @@ class AuditEventRead(BaseModel):
     timestamp: datetime
     actor: str | None = None
     summary: str | None = None
+    correlation_id: str | None = None
 
 
 class HealthResponse(BaseModel):

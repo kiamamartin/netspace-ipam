@@ -106,8 +106,15 @@ only machine tokens (`X-Machine-Token`); user tokens are rejected there.
 
 Machine-token scopes: `inventory:read`, `desired-state:read`,
 `compliance:write`, `jobs:create`. An auditor token carries the first three and
-cannot mutate inventory or create jobs. Device rows store only
+cannot mutate inventory or create jobs. Explicit `scopes` on issue may narrow a
+kind's set but never widen it (`invalid_scope`). Device rows store only
 `credential_ref`; no secret column exists.
+
+## Correlation IDs
+
+Every response carries `X-Request-ID`. A well-formed inbound value (1–64 of
+`A-Z a-z 0-9 . _ : -`) is reused; anything else is replaced with a generated
+ID. Audit events record it as `correlation_id`.
 
 ## Status codes
 

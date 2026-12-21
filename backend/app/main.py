@@ -16,6 +16,7 @@ from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import get_logger, setup_logging
+from app.core.request_context import RequestIdMiddleware
 from app.db.session import init_db
 from app.schemas.inventory import HealthResponse
 
@@ -99,6 +100,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(MaxBodySizeMiddleware, max_bytes=settings.max_request_body_bytes)
+    # outermost: every response, including 413 and CORS preflight, carries the ID
+    app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 

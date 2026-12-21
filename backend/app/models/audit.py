@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.request_context import current_correlation_id
 from app.models.base import Base, utcnow
 
 
@@ -20,3 +21,7 @@ class AuditEvent(Base):
     timestamp: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False, index=True)
     actor: Mapped[str | None] = mapped_column(String(200))
     summary: Mapped[str | None] = mapped_column(Text)
+    #: X-Request-ID of the HTTP request that made the change (M12-AC-010)
+    correlation_id: Mapped[str | None] = mapped_column(
+        String(64), default=lambda: current_correlation_id(), index=True
+    )

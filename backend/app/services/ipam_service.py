@@ -654,6 +654,7 @@ def resource_history(
             "timestamp": r.timestamp.isoformat() if r.timestamp else None,
             "actor": r.actor,
             "summary": r.summary,
+            "correlation_id": r.correlation_id,
         }
         for r in rows
     ]
@@ -1255,6 +1256,7 @@ def list_audit_events(
             "timestamp": r.timestamp.isoformat() if r.timestamp else None,
             "actor": r.actor,
             "summary": r.summary,
+            "correlation_id": r.correlation_id,
         }
         for r in rows
     ]

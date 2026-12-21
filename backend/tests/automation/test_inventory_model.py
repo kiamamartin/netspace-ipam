@@ -345,3 +345,36 @@ def test_mutations_emit_attributed_audit_events(client: TestClient, admin_token:
         assert {e.action for e in events} >= {"create"}
         assert all(e.actor == "adminuser" for e in events)
         assert all(e.summary for e in events)
+
+
+def test_audit_events_carry_the_request_correlation_id(client: TestClient, admin_token: str) -> None:
+    """M12-AC-010: an inbound X-Request-ID is echoed and recorded on the audit event."""
+    response = client.post(
+        "/api/v1/sites",
+        json={"code": "CORR-1", "name": "Correlation Site"},
+        headers={**auth(admin_token), "X-Request-ID": "change-4711"},
+    )
+    assert response.status_code == 201, response.text
+    assert response.headers["x-request-id"] == "change-4711"
+
+    # malformed IDs are replaced, never stored verbatim
+    bad = client.post(
+        "/api/v1/sites",
+        json={"code": "CORR-2", "name": "Correlation Site 2"},
+        headers={**auth(admin_token), "X-Request-ID": "bad id\twith spaces"},
+    )
+    assert bad.status_code == 201, bad.text
+    generated = bad.headers["x-request-id"]
+    assert generated != "bad id\twith spaces" and len(generated) == 32
+
+    with SessionLocal() as db:
+        by_resource = {
+            e.resource_id: e.correlation_id
+            for e in db.query(AuditEvent).filter(AuditEvent.resource_type == "site").all()
+        }
+    assert by_resource[str(response.json()["id"])] == "change-4711"
+    assert by_resource[str(bad.json()["id"])] == generated
+
+    events = client.get("/api/v1/audit-events", headers=auth(admin_token)).json()
+    items = events["items"] if isinstance(events, dict) else events
+    assert any(e.get("correlation_id") == "change-4711" for e in items)

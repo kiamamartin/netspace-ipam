@@ -106,6 +106,24 @@ def test_m12_downgrade_restores_legacy_shape() -> None:
     assert "vlan_id" in subnet_columns  # legacy field survives the downgrade
 
 
+def test_audit_correlation_id_migration_is_reversible() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        db_path = Path(tmp) / "corr.db"
+        cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+        cfg.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+        cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path}")
+        command.upgrade(cfg, "head")
+        con = sqlite3.connect(db_path)
+        upgraded = {row[1] for row in con.execute("PRAGMA table_info(audit_events)")}
+        con.close()
+        command.downgrade(cfg, "0004")
+        con = sqlite3.connect(db_path)
+        downgraded = {row[1] for row in con.execute("PRAGMA table_info(audit_events)")}
+        con.close()
+    assert "correlation_id" in upgraded
+    assert "correlation_id" not in downgraded and "summary" in downgraded
+
+
 def test_downgrade_removes_tables() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         db_path = Path(tmp) / "downgraded.db"

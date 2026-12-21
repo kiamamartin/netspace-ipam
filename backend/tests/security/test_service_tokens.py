@@ -205,6 +205,24 @@ def test_invalid_scope_request_is_rejected(client: TestClient, admin_token: str)
     assert response.json()["error"]["code"] == "invalid_scope"
 
 
+def test_scopes_cannot_exceed_the_token_kind(client: TestClient, admin_token: str) -> None:
+    widened = client.post(
+        "/api/v1/machine-tokens",
+        json={"name": "auditor-jobs", "subject": "s", "kind": "auditor", "scopes": ["jobs:create"]},
+        headers=auth(admin_token),
+    )
+    assert widened.status_code == 422
+    assert widened.json()["error"]["code"] == "invalid_scope"
+
+    narrowed = client.post(
+        "/api/v1/machine-tokens",
+        json={"name": "auditor-ro", "subject": "s", "kind": "auditor", "scopes": ["inventory:read"]},
+        headers=auth(admin_token),
+    )
+    assert narrowed.status_code == 201, narrowed.text
+    assert narrowed.json()["scopes"] == ["inventory:read"]
+
+
 def test_desired_state_is_redacted_and_template_pinned(client: TestClient, admin_token: str) -> None:
     device = make_device(client, admin_token)
     _, raw = issue(client, admin_token)

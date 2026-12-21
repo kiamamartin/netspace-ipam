@@ -486,42 +486,42 @@ Every job is durable, idempotent, observable, and auditable.
 
 **Acceptance criteria:**
 
-- [ ] M12-AC-001: Sites support create/read/update/delete, stable codes, and
+- [x] M12-AC-001: Sites support create/read/update/delete, stable codes, and
       site scoping for devices and VLANs; deletion is blocked while referenced
       by devices or VLANs; legacy network/department `site` text remains
       readable.
-- [ ] M12-AC-002: VLANs are unique per site (`site_id`, `vlan_id`); duplicate
+- [x] M12-AC-002: VLANs are unique per site (`site_id`, `vlan_id`); duplicate
       conflicts are reported, never silently deduplicated; deletion is blocked
       while referenced; subnet/VLAN site consistency is validated; legacy
       `subnets.vlan_id` remains writable and is dual-written.
-- [ ] M12-AC-003: Devices enforce canonical unique hostname and unique
+- [x] M12-AC-003: Devices enforce canonical unique hostname and unique
       management IP; devices/interfaces are validated against their site when
       assigned and against their platform. Devices are inventory-first:
       enabling `config_managed` or `audit_enabled` requires a site and
       credential reference; inventory-only devices report
       `compliance_status = disabled`.
-- [ ] M12-AC-004: IP-to-interface assignments are referentially valid; deleting
+- [x] M12-AC-004: IP-to-interface assignments are referentially valid; deleting
       an assigned IP or interface is blocked until it is unassigned; legacy
       `ip_addresses.device` remains readable and is dual-written during the
       compatibility window.
-- [ ] M12-AC-005: Device rows store only `credential_ref`; no password, key,
+- [x] M12-AC-005: Device rows store only `credential_ref`; no password, key,
       token, community string, or webhook secret exists in the database,
       fixtures, repository, or logs.
-- [ ] M12-AC-006: Machine tokens are shown once, stored only as hashes, carry
+- [x] M12-AC-006: Machine tokens are shown once, stored only as hashes, carry
       explicit scopes/expiry/subject, and can be revoked; an auditor token can
       read inventory and submit compliance data but cannot mutate inventory or
       create jobs.
-- [ ] M12-AC-007: `GET /api/v1/internal/desired-state/{device_id}` returns
+- [x] M12-AC-007: `GET /api/v1/internal/desired-state/{device_id}` returns
       intent plus the pinned template binding, and never returns credentials or
       a rendered secret-bearing config.
-- [ ] M12-AC-008: Migrations are additive and reversible; a dry-run backfill
+- [x] M12-AC-008: Migrations are additive and reversible; a dry-run backfill
       report accounts for unmatched sites, VLAN conflicts, and ambiguous
       interface/device mappings without data loss.
-- [ ] M12-AC-009: PostgreSQL is used for constraint/backfill evidence; SQLite
+- [x] M12-AC-009: PostgreSQL is used for constraint/backfill evidence; SQLite
       may be used only for unit-level tests.
-- [ ] M12-AC-010: Device/site/VLAN/interface mutations emit audit events with
+- [x] M12-AC-010: Device/site/VLAN/interface mutations emit audit events with
       actor, correlation ID, and safe details.
-- [ ] M12-AC-011: If a SQLite source exists, the PostgreSQL cutover reconciles
+- [x] M12-AC-011: If a SQLite source exists, the PostgreSQL cutover reconciles
       row counts and foreign keys, preserves IDs, and demonstrates rollback to
       the pre-cutover backup; automation is not enabled before this passes.
 
@@ -529,6 +529,15 @@ Every job is durable, idempotent, observable, and auditable.
 `pytest backend/tests/automation/test_inventory_model.py backend/tests/security/test_service_tokens.py -v`
 plus the documented migration drill against an empty and a restored
 production-like database, and the SQLite→PostgreSQL cutover when applicable.
+
+Executed 2026-12-21 (PostgreSQL 17, disposable local instance): M12 suites 20
+passed (`docs/evidence/m12/tests.log`); constraint drill 7/7
+(`postgres-constraints.log`); concurrency on PostgreSQL 3/3
+(`postgres-concurrency.log`); SQLite→PostgreSQL cutover PASS with rollback to
+`netspace-v1.0.0-rc1` + backup demonstrated (`cutover-report.json`, runbook
+§5); scope matrix (`token-scope-matrix.md`); secret scan PASS
+(`secret-scan.log`, pattern-based); OpenAPI (`openapi.json`). Before enabling
+automation, repeat the cutover against the production target.
 
 **Exit evidence required:** Test output, migration upgrade/downgrade output,
 backfill report, token scope matrix, OpenAPI schema, secret-scan result.
