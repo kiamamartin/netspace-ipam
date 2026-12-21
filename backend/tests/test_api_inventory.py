@@ -433,3 +433,10 @@ def test_reviving_a_released_subnet_rechecks_overlap(client: TestClient) -> None
     other = client.post("/api/v1/subnets", json={"network_id": net["id"], "name": "free", "cidr": "10.60.9.0/24"})
     client.patch(f"/api/v1/subnets/{other.json()['id']}", json={"status": "released"})
     assert client.patch(f"/api/v1/subnets/{other.json()['id']}", json={"status": "allocated"}).status_code == 200
+
+
+def test_health_and_openapi_report_the_package_version(client) -> None:
+    from app import __version__
+
+    assert client.get("/health").json()["version"] == __version__
+    assert client.get("/api/v1/openapi.json").json()["info"]["version"] == __version__

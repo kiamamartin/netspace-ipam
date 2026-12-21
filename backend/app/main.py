@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import __version__
 from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
@@ -81,7 +82,7 @@ class RichTooLarge:
 def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
-        version="1.0.0",
+        version=__version__,
         description=(
             "IP Address Management & VLSM subnet planning platform.\n\n"
             "All calculations are performed by the authoritative backend engine; "
@@ -110,7 +111,7 @@ def create_app() -> FastAPI:
         return HealthResponse(
             status="ok",
             app=settings.app_name,
-            version="1.0.0",
+            version=__version__,
             database=_db_label(),
             algorithm_version=settings.algorithm_version,
         )

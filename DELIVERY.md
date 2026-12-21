@@ -156,9 +156,10 @@ enterprise demo dataset on 2026-12-22; Neon branch
   8000 is held by an unrelated operator container; compose defaults
   (8000/8080) are unchanged.
 - **UI verified headless**: functional flows are click-tested with Chromium; GPU compositor behaviour is not covered (risk R-04).
-- `/health` and the OpenAPI document still report version `1.0.0` (set in
-  `backend/app/main.py` and `backend/pyproject.toml`); the release tags are
-  the source of truth for the deployed version.
+- The release version lives in one place, `backend/app/__init__.py`
+  (`__version__`): `pyproject.toml` reads it and the API reports it on `/health`
+  and in the OpenAPI document. Bump it with each release tag. Tags up to
+  `netspace-v1.1.3` still report `1.0.0`; the fix ships from `1.1.4`.
 - Default DB is SQLite (`backend/netspace.db`); set `NETSPACE_DATABASE_URL` for
   PostgreSQL and run `alembic upgrade head`. The seed backs up the SQLite file before resetting.
 - The enterprise seed (`backend/scripts/seed_enterprise.py`) was refreshed on
