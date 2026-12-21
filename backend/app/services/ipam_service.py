@@ -189,6 +189,18 @@ def get_network(db: Session, network_id: int) -> Network | None:
     return db.get(Network, network_id)
 
 
+def _lock_network(db: Session, network_id: int) -> None:
+    """Serialise subnet allocation within one parent network (M7-AC-008).
+
+    Takes a row lock on the parent until the transaction ends, so concurrent
+    allocations in the same network run their duplicate/overlap checks one at
+    a time. PostgreSQL's READ COMMITTED does not show another transaction's
+    uncommitted rows, so check-then-insert alone races there. SQLite already
+    serialises writers and its dialect omits ``FOR UPDATE``.
+    """
+    db.execute(select(Network.id).where(Network.id == network_id).with_for_update())
+
+
 def network_detail(db: Session, network_id: int) -> dict[str, Any]:
     obj = get_network(db, network_id)
     detail = subnet_details(parse_network(obj.cidr))
@@ -347,6 +359,7 @@ def _check_subnet_geometry(
 def create_subnet(db: Session, data: dict[str, Any], actor: str | None = None) -> Subnet:
     parent = get_network(db, data["network_id"])
     net, _ = _check_subnet_geometry(db, parent, data["cidr"], data.get("gateway"))
+    _lock_network(db, parent.id)
     dup = db.scalar(
         select(Subnet).where(Subnet.network_id == parent.id, Subnet.cidr == str(net))
     )
@@ -384,11 +397,11 @@ def create_subnet(db: Session, data: dict[str, Any], actor: str | None = None) -
             # a concurrent request raced us to the same (network_id, cidr)
             db.rollback()
             raise ValueError("duplicate_cidr") from None
-    # Conflict validation runs in the same transaction AFTER our own row is
-    # already pending: the un-committed INSERT holds the SQLite/PostgreSQL
-    # write lock, so any concurrent competing allocation settles first and is
-    # visible to this check — concurrent changes can never silently produce
-    # overlapping allocations (M7-AC-008). A conflict aborts this transaction.
+    # Conflict validation runs in the same transaction while the parent network
+    # row is locked (``_lock_network``), so any concurrent competing allocation
+    # has committed and is visible to this check — concurrent changes can never
+    # silently produce overlapping allocations (M7-AC-008). A conflict aborts
+    # this transaction.
     for other in db.scalars(
         select(Subnet).where(
             Subnet.network_id == parent.id,
@@ -1077,6 +1090,7 @@ def activate_plan(db: Session, plan_id: int, actor: str | None = None) -> dict[s
             )
             db.add(parent)
             db.flush()
+        _lock_network(db, parent.id)
         created = 0
         for alloc in allocations:
             net = _parse_cidr_or_422(alloc["network"], "cidr", family=obj.family)
