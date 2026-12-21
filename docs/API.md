@@ -25,6 +25,12 @@ Errors: `{"error": {"code", "message", "details": [{"field", "message"}]}}`
 
 ## Inventory
 
+Reads require sign-in. Every route under inventory, allocation plans,
+reports, dashboard/audit, sites, VLANs, devices, interfaces and machine tokens
+needs a bearer token from any role (`viewer` and up); an anonymous request
+receives `401`. Only `/health`, `/auth/*` and the stateless calculator are
+public. Writes still require `operator`/`admin` as listed.
+
 | Method | Path | Description |
 | --- | --- | --- |
 | GET/POST | `/networks` | List (`q`, `family`, `environment`, `status`, `sort`, paging) / create |

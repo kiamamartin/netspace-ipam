@@ -13,8 +13,9 @@ Roles (permission matrix, enforced server-side):
                  departments, plans) and reads.
 - ``viewer``   — authenticated status/identity and reads (read-write endpoints
                  reject viewers with 403).
-- anonymous    — read-only GET access to inventory/report/dashboard data; every
-                 mutating endpoint requires a valid bearer token (401).
+- anonymous    — only ``/health``, sign-in and the stateless calculator; every
+                 inventory/planning/report/dashboard read and every mutating
+                 endpoint requires a valid bearer token (401).
 """
 
 from __future__ import annotations

@@ -93,7 +93,7 @@ def test_sql_injection_via_search_is_inert(client: TestClient, payload: str) -> 
     assert r.status_code == 201, r.text
     before = _network_count()
 
-    res = client.get("/api/v1/networks", params={"q": payload})
+    res = client.get("/api/v1/networks", params={"q": payload}, headers=_admin_headers())
     assert res.status_code == 200, res.text
     # the must-not-happen: silent data destruction
     assert _network_count() == before, "payload must not change stored rows"
@@ -108,7 +108,7 @@ def test_like_metacharacters_treated_literally(client: TestClient) -> None:
         headers=headers,
         json={"name": "Production Core", "cidr": "10.71.0.0/24"},
     )
-    res = client.get("/api/v1/networks", params={"q": LIKE_METACHARS})
+    res = client.get("/api/v1/networks", params={"q": LIKE_METACHARS}, headers=_admin_headers())
     assert res.status_code == 200
     assert all(item["name"] != "" for item in res.json()["items"])
 
@@ -116,7 +116,7 @@ def test_like_metacharacters_treated_literally(client: TestClient) -> None:
 @pytest.mark.parametrize("path", PATH_BOMBS)
 def test_malformed_path_params_rejected(client: TestClient, path: str) -> None:
     """Bad path segments end as structured client errors, never trace leaks."""
-    res = client.get(path)
+    res = client.get(path, headers=_admin_headers())
     # 401 is expected on guarded routes (auth precedes 404 resolution), 404 on
     # public unknown paths, 422 for unparsable typed segments — all structured.
     assert res.status_code in (401, 422, 404), path
@@ -147,7 +147,7 @@ def test_invalid_pagination_and_filters_rejected(client: TestClient) -> None:
         {"page_size": "100000"},
         {"family": "banana"},
     ):
-        res = client.get("/api/v1/networks", params=params)
+        res = client.get("/api/v1/networks", params=params, headers=_admin_headers())
         assert res.status_code == 422, params
         assert "error" in res.json(), params
 

@@ -54,6 +54,10 @@ def _db_network_count() -> int:
             db.rollback()
 
 
+def _auth() -> dict[str, str]:
+    return {"Authorization": f"Bearer {_admin_token()}"}
+
+
 def _admin_token() -> str:
     """Bearer token for the admin fixture account (created on demand)."""
     with SessionLocal() as db:
@@ -87,7 +91,7 @@ def test_db_unavailable_returns_structured_error(safe_client: TestClient) -> Non
     """A dead database surfaces as {code,message,details} — no internals leak."""
     app.dependency_overrides[get_db] = _unreachable_db_dependency()
     try:
-        res = safe_client.get("/api/v1/networks")
+        res = safe_client.get("/api/v1/networks", headers=_auth())
         assert res.status_code == 500, res.text
         body = res.json()
         assert body["error"]["code"] == "internal_error"
@@ -102,11 +106,11 @@ def test_api_recovers_after_db_failure_without_restart(safe_client: TestClient) 
     """After recovery the same application instance serves reads and writes."""
     app.dependency_overrides[get_db] = _unreachable_db_dependency()
     try:
-        assert safe_client.get("/api/v1/networks").status_code == 500
+        assert safe_client.get("/api/v1/networks", headers=_auth()).status_code == 500
     finally:
         app.dependency_overrides.pop(get_db, None)
 
-    recovered = safe_client.get("/api/v1/networks")
+    recovered = safe_client.get("/api/v1/networks", headers=_auth())
     assert recovered.status_code == 200, recovered.text
     assert "items" in recovered.json()
 
@@ -157,6 +161,6 @@ def test_failed_commit_leaves_no_partial_state(safe_client: TestClient) -> None:
         app.dependency_overrides.pop(get_db, None)
 
     assert _db_network_count() == 0, "a failed commit must not persist rows"
-    assert safe_client.get("/api/v1/networks").status_code == 200
+    assert safe_client.get("/api/v1/networks", headers=_auth()).status_code == 200
     for db in sessions:
         db.close()

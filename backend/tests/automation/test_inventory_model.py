@@ -70,7 +70,7 @@ def test_site_crud_delete_blocked_while_referenced(client: TestClient, admin_tok
     site = make_site(client, admin_token)
     assert site["code"] == "LON-HQ"
 
-    listed = client.get("/api/v1/sites", params={"q": "London"}).json()
+    listed = client.get("/api/v1/sites", params={"q": "London"}, headers=auth(admin_token)).json()
     assert listed["total"] == 1
 
     updated = client.patch(
@@ -141,14 +141,14 @@ def test_subnet_vlan_change_dual_writes_registry(client: TestClient, admin_token
     network = make_network(client, admin_token, site["id"])
     subnet = make_subnet(client, admin_token, network["id"], vlan_id=42)
 
-    vlans = client.get("/api/v1/vlans", params={"site_id": site["id"]}).json()["items"]
+    vlans = client.get("/api/v1/vlans", params={"site_id": site["id"]}, headers=auth(admin_token)).json()["items"]
     assert [(v["vlan_id"], v["name"]) for v in vlans] == [(42, subnet["name"])]
 
     moved = client.patch(
         f"/api/v1/subnets/{subnet['id']}", json={"vlan_id": 43}, headers=auth(admin_token)
     )
     assert moved.status_code == 200
-    registry = client.get("/api/v1/vlans", params={"site_id": site["id"]}).json()["items"]
+    registry = client.get("/api/v1/vlans", params={"site_id": site["id"]}, headers=auth(admin_token)).json()["items"]
     numbers = sorted(v["vlan_id"] for v in registry)
     assert numbers == [42, 43]
     ref = next(v for v in registry if v["vlan_id"] == 43)
@@ -279,7 +279,7 @@ def test_interfaces_and_assignment_lifecycle(client: TestClient, admin_token: st
     assert assigned.json()["device_hostname"] == "access-sw01"
 
     # legacy ip_addresses.device is dual-written
-    tracked = client.get(f"/api/v1/ip-addresses/{ip_id}").json()
+    tracked = client.get(f"/api/v1/ip-addresses/{ip_id}", headers=auth(admin_token)).json()
     assert tracked["device"] == "access-sw01"
 
     duplicate = client.post(
@@ -299,7 +299,7 @@ def test_interfaces_and_assignment_lifecycle(client: TestClient, admin_token: st
         headers=auth(admin_token),
     )
     assert unassigned.status_code == 204
-    assert client.get(f"/api/v1/ip-addresses/{ip_id}").json()["device"] is None
+    assert client.get(f"/api/v1/ip-addresses/{ip_id}", headers=auth(admin_token)).json()["device"] is None
 
     # an address from another site cannot be assigned to this device
     leeds_network = make_network(client, admin_token, leeds["id"], cidr="10.32.0.0/16")
