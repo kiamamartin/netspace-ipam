@@ -1277,7 +1277,8 @@ IDs. Secrets live in Vault and are rotated independently of the endpoint row.
   provisioning/remediation jobs, change devices, or read secrets.
 - The provisioner token can request/claim jobs but cannot approve its own
   production changes.
-- Anonymous read access in v1 is left unchanged for compatibility; all v2
+- Anonymous read access was removed (2026-12, after v1.0.0): inventory,
+  planning, report and dashboard reads require any signed-in role; all v2
   automation and compliance endpoints require authentication.
 - Human SSO is an auth adapter, not a rewrite: an OIDC/SAML provider can map
   IdP groups to `viewer`/`operator`/`admin` while local JWT remains the fallback.
@@ -1617,8 +1618,8 @@ separate operator-approved gate using a lab or canary site.
 6. Should site-level RBAC be added in M12 or deferred to M16? Default: site
    scoping fields now, enforcement for automation endpoints in M12, full UI
    scoping later.
-7. Do legacy anonymous reads need tightening in v2? Default: no change to v1
-   behavior; all new automation/compliance routes require authentication.
+7. Do legacy anonymous reads need tightening in v2? Decided (2026-12): yes —
+   all inventory/planning/report/dashboard reads require sign-in.
 8. Is human SSO/OIDC required for v2.0, or does local JWT remain? Default:
    keep local JWT and add an OIDC/SAML adapter in M17 only if required.
 

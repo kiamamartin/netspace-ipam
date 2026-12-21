@@ -17,6 +17,13 @@ M10 gate run) and substitute everywhere.
 `NETSPACE_AUTH_SECRET` must be set (shell or `./.env`); compose refuses to
 start without it. Keep it stable: changing it signs everyone out.
 
+The stack includes Redis for shared login rate limiting
+(`NETSPACE_REDIS_URL`, 5 attempts / 60 s per client IP across all workers). It
+holds only counters, so it needs no backup. If Redis is down, the backend keeps
+serving and falls back to per-process limits, logging
+`rate limiter: Redis unavailable`. Running more than one worker without Redis
+multiplies the effective limit.
+
 ```sh
 docker compose up -d --build      # build + start (web waits on backend health)
 docker compose ps                 # backend should be Up (healthy)

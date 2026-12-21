@@ -18,6 +18,8 @@ dependencies = [
     "psycopg[binary]>=3.2",
     # Neon Auth JWT/JWKS verification (app/api/v1/neon_auth.py)
     "PyJWT[crypto]>=2.8",
+    # shared login rate limiting across workers (app/core/rate_limit.py)
+    "redis>=5",
 ]
 
 [project.optional-dependencies]

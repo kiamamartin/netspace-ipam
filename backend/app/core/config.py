@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     neon_default_role: str = "viewer"
     # Comma-separated emails that map to the local ``admin`` role on exchange.
     neon_admin_emails: str = ""
+    # Shared state for rate limiting across workers/replicas, e.g.
+    # redis://redis:6379/0. Empty: per-process limits (single worker only).
+    redis_url: str = ""
     max_request_body_bytes: int = 1_048_576  # 1 MiB guard for exposed endpoints
 
     # Limits

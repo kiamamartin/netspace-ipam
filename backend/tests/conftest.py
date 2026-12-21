@@ -16,7 +16,7 @@ os.environ["NETSPACE_AUTH_SECRET"] = "test-secret-do-not-use-in-production"
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.api.v1.auth import _LOGIN_ATTEMPTS  # noqa: E402
+from app.api.v1.auth import LOGIN_LIMITER  # noqa: E402
 from app.db.session import engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
@@ -27,7 +27,7 @@ def client() -> TestClient:
     """A TestClient with a fresh, empty database per test."""
     Base.metadata.drop_all(bind=engine)
     init_db()
-    _LOGIN_ATTEMPTS.clear()
+    LOGIN_LIMITER.reset()
     with TestClient(app) as test_client:
         yield test_client
 

@@ -186,7 +186,7 @@ def test_concurrent_identical_subnet_allocations(server: str) -> None:
     assert loser_codes == {"duplicate_cidr"}
 
     listing = httpx.get(
-        f"{server}/api/v1/subnets", params={"network_id": network_id}, timeout=10
+        f"{server}/api/v1/subnets", params={"network_id": network_id}, headers=_headers(token), timeout=10
     ).json()
     assert listing["total"] == 1
 
@@ -237,7 +237,10 @@ def test_concurrent_overlapping_subnets_never_persist(server: str) -> None:
     _assert_no_500(responses)
 
     survivors = httpx.get(
-        f"{server}/api/v1/subnets", params={"network_id": network_id, "page_size": 200}, timeout=10
+        f"{server}/api/v1/subnets",
+        params={"network_id": network_id, "page_size": 200},
+        headers=_headers(token),
+        timeout=10,
     ).json()["items"]
     for a, b in itertools.combinations(survivors, 2):
         na = ipaddress.ip_network(a["cidr"])

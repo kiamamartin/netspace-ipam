@@ -116,6 +116,8 @@ def require_role(*allowed: str) -> Callable[..., Any]:
     return dependency
 
 
+#: any signed-in user: read access to inventory, planning, reports, dashboard
+require_viewer = require_role("viewer", "operator", "admin")
 #: write access to inventory/planning resources
 require_operator = require_role("operator", "admin")
 #: user administration exclusively

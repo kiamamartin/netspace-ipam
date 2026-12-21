@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.api.v1.auth import _LOGIN_ATTEMPTS
+from app.api.v1.auth import LOGIN_LIMITER
 from app.core.config import get_settings
 from app.core.security import encode_token, password_hash, runtime_secret
 from app.db.session import SessionLocal, engine, get_db, init_db
@@ -40,7 +40,7 @@ def safe_client() -> TestClient:
     """TestClient that surfaces the app's 500 envelope instead of re-raising."""
     Base.metadata.drop_all(bind=engine)
     init_db()
-    _LOGIN_ATTEMPTS.clear()
+    LOGIN_LIMITER.reset()
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
 
@@ -52,6 +52,10 @@ def _db_network_count() -> int:
             return int(db.scalar(select(func.count()).select_from(Network)))
         finally:
             db.rollback()
+
+
+def _auth() -> dict[str, str]:
+    return {"Authorization": f"Bearer {_admin_token()}"}
 
 
 def _admin_token() -> str:
@@ -87,7 +91,7 @@ def test_db_unavailable_returns_structured_error(safe_client: TestClient) -> Non
     """A dead database surfaces as {code,message,details} — no internals leak."""
     app.dependency_overrides[get_db] = _unreachable_db_dependency()
     try:
-        res = safe_client.get("/api/v1/networks")
+        res = safe_client.get("/api/v1/networks", headers=_auth())
         assert res.status_code == 500, res.text
         body = res.json()
         assert body["error"]["code"] == "internal_error"
@@ -102,11 +106,11 @@ def test_api_recovers_after_db_failure_without_restart(safe_client: TestClient) 
     """After recovery the same application instance serves reads and writes."""
     app.dependency_overrides[get_db] = _unreachable_db_dependency()
     try:
-        assert safe_client.get("/api/v1/networks").status_code == 500
+        assert safe_client.get("/api/v1/networks", headers=_auth()).status_code == 500
     finally:
         app.dependency_overrides.pop(get_db, None)
 
-    recovered = safe_client.get("/api/v1/networks")
+    recovered = safe_client.get("/api/v1/networks", headers=_auth())
     assert recovered.status_code == 200, recovered.text
     assert "items" in recovered.json()
 
@@ -157,6 +161,6 @@ def test_failed_commit_leaves_no_partial_state(safe_client: TestClient) -> None:
         app.dependency_overrides.pop(get_db, None)
 
     assert _db_network_count() == 0, "a failed commit must not persist rows"
-    assert safe_client.get("/api/v1/networks").status_code == 200
+    assert safe_client.get("/api/v1/networks", headers=_auth()).status_code == 200
     for db in sessions:
         db.close()

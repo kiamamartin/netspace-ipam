@@ -29,9 +29,9 @@ def _reset_login_limiter() -> None:
     The limiter is an in-process module-level structure, so fixture-scoped
     logins from earlier tests would otherwise leak into later ones.
     """
-    from app.api.v1.auth import _LOGIN_ATTEMPTS
+    from app.api.v1.auth import LOGIN_LIMITER
 
-    _LOGIN_ATTEMPTS.clear()
+    LOGIN_LIMITER.reset()
 
 
 @pytest.fixture()
@@ -62,12 +62,28 @@ def users(client: TestClient):
     return {"accounts": accounts, "tokens": login}
 
 
-def test_health_and_reports_readable_anonymously(client: TestClient) -> None:
+def test_health_public_but_inventory_reads_require_sign_in(client: TestClient, users) -> None:
+    """Inventory, planning, report and dashboard data is never readable anonymously."""
     assert client.get("/health").status_code == 200
-    r = client.get("/api/v1/allocation-plans")
+    for path in (
+        "/api/v1/networks",
+        "/api/v1/subnets",
+        "/api/v1/ip-addresses",
+        "/api/v1/departments",
+        "/api/v1/allocation-plans",
+        "/api/v1/dashboard/summary",
+        "/api/v1/sites",
+        "/api/v1/vlans",
+        "/api/v1/devices",
+        "/api/v1/reports/networks/1/csv",
+    ):
+        assert client.get(path).status_code == 401, path
+    viewer = users["tokens"]("vieweruser", "ViewerPass1!")
+    r = client.get("/api/v1/allocation-plans", headers=viewer)
     assert r.status_code == 200
     body = r.json()
     assert "items" in body and "total" in body
+    assert client.get("/api/v1/networks", headers=viewer).status_code == 200
 
 
 def test_anonymous_write_denied(client: TestClient) -> None:
