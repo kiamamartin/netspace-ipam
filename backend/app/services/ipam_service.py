@@ -18,6 +18,7 @@ from app.schemas.inventory import (
     AllocationPolicyInput,
     VLSMDepartment,
 )
+from app.services import automation_service
 from app.services.subnet_calculator import (
     SubnetCalculationError,
     parse_network,
@@ -93,13 +94,20 @@ def create_network(db: Session, data: dict[str, Any], actor: str | None = None) 
     existing_cidr = db.scalar(select(Network).where(Network.cidr == str(net)))
     if existing_cidr:
         raise ValueError("duplicate_cidr")
+    site_id = data.get("site_id")
+    site_text = data.get("site")
+    if site_id is not None:
+        # registry link; the legacy site text mirrors the registry name
+        site = automation_service.get_site(db, site_id)
+        site_text = site_text or site.name
     obj = Network(
         name=data["name"].strip(),
         cidr=str(net),
         family=net.version,
         description=data.get("description"),
         environment=data.get("environment", "production"),
-        site=data.get("site"),
+        site=site_text,
+        site_id=site_id,
         status=data.get("status", "active"),
     )
     db.add(obj)
@@ -162,6 +170,7 @@ def list_networks(
             "family": r.family,
             "environment": r.environment,
             "site": r.site,
+            "site_id": r.site_id,
             "status": r.status,
             "description": r.description,
             "created_at": r.created_at.isoformat() if r.created_at else None,
@@ -180,6 +189,34 @@ def get_network(db: Session, network_id: int) -> Network | None:
     return db.get(Network, network_id)
 
 
+def _lock_network(db: Session, network_id: int) -> None:
+    """Serialise subnet allocation within one parent network (M7-AC-008).
+
+    Takes a row lock on the parent until the transaction ends, so concurrent
+    allocations in the same network run their duplicate/overlap checks one at
+    a time. PostgreSQL's READ COMMITTED does not show another transaction's
+    uncommitted rows, so check-then-insert alone races there. SQLite already
+    serialises writers and its dialect omits ``FOR UPDATE``.
+    """
+    db.execute(select(Network.id).where(Network.id == network_id).with_for_update())
+
+
+def _overlaps_held_subnet(
+    db: Session, network_id: int, net: ipaddress._BaseNetwork, exclude_id: int | None = None
+) -> bool:
+    """True if ``net`` overlaps a subnet in the network that still holds space.
+
+    Every status except ``released`` holds space (same rule as create_subnet).
+    Call with the parent network locked (``_lock_network``).
+    """
+    for other in db.scalars(
+        select(Subnet).where(Subnet.network_id == network_id, Subnet.status != "released")
+    ):
+        if other.id != exclude_id and net.overlaps(ipaddress.ip_network(other.cidr)):
+            return True
+    return False
+
+
 def network_detail(db: Session, network_id: int) -> dict[str, Any]:
     obj = get_network(db, network_id)
     detail = subnet_details(parse_network(obj.cidr))
@@ -191,6 +228,7 @@ def network_detail(db: Session, network_id: int) -> dict[str, Any]:
             "family": obj.family,
             "environment": obj.environment,
             "site": obj.site,
+            "site_id": obj.site_id,
             "status": obj.status,
             "description": obj.description,
             "created_at": obj.created_at.isoformat() if obj.created_at else None,
@@ -213,6 +251,7 @@ def subnet_summary_data(s: Subnet) -> dict[str, Any]:
         "cidr": s.cidr,
         "prefix_length": s.prefix_length,
         "vlan_id": s.vlan_id,
+        "vlan_ref_id": s.vlan_ref_id,
         "gateway": s.gateway,
         "status": s.status,
         "description": s.description,
@@ -269,6 +308,11 @@ def update_network(
         obj.environment = data["environment"]
     if "site" in data:
         obj.site = data["site"]
+    if "site_id" in data:
+        site_id = data["site_id"]
+        if site_id is not None:
+            obj.site = automation_service.get_site(db, site_id).name
+        obj.site_id = site_id
     if "description" in data:
         obj.description = data["description"]
     if "status" in data:
@@ -331,6 +375,7 @@ def _check_subnet_geometry(
 def create_subnet(db: Session, data: dict[str, Any], actor: str | None = None) -> Subnet:
     parent = get_network(db, data["network_id"])
     net, _ = _check_subnet_geometry(db, parent, data["cidr"], data.get("gateway"))
+    _lock_network(db, parent.id)
     dup = db.scalar(
         select(Subnet).where(Subnet.network_id == parent.id, Subnet.cidr == str(net))
     )
@@ -347,6 +392,7 @@ def create_subnet(db: Session, data: dict[str, Any], actor: str | None = None) -
         obj.owner = data.get("owner")
         obj.location = data.get("location")
         db.flush()
+        automation_service.sync_subnet_vlan(db, obj)
     else:
         obj = Subnet(
             network_id=parent.id,
@@ -357,21 +403,21 @@ def create_subnet(db: Session, data: dict[str, Any], actor: str | None = None) -
             gateway=data.get("gateway"),
             status=data.get("status", "allocated"),
             description=data.get("description"),
-            owner=data.get("owner"),
-            location=data.get("location"),
+            owner=data.get("owner"),                location=data.get("location"),
         )
         db.add(obj)
         try:
             db.flush()
+            automation_service.sync_subnet_vlan(db, obj)
         except IntegrityError:
             # a concurrent request raced us to the same (network_id, cidr)
             db.rollback()
             raise ValueError("duplicate_cidr") from None
-    # Conflict validation runs in the same transaction AFTER our own row is
-    # already pending: the un-committed INSERT holds the SQLite/PostgreSQL
-    # write lock, so any concurrent competing allocation settles first and is
-    # visible to this check — concurrent changes can never silently produce
-    # overlapping allocations (M7-AC-008). A conflict aborts this transaction.
+    # Conflict validation runs in the same transaction while the parent network
+    # row is locked (``_lock_network``), so any concurrent competing allocation
+    # has committed and is visible to this check — concurrent changes can never
+    # silently produce overlapping allocations (M7-AC-008). A conflict aborts
+    # this transaction.
     for other in db.scalars(
         select(Subnet).where(
             Subnet.network_id == parent.id,
@@ -455,6 +501,7 @@ def list_subnets(
             "cidr": r.cidr,
             "prefix_length": r.prefix_length,
             "vlan_id": r.vlan_id,
+            "vlan_ref_id": r.vlan_ref_id,
             "gateway": r.gateway,
             "status": r.status,
             "description": r.description,
@@ -501,6 +548,11 @@ def update_subnet(
             active = [ip for ip in obj.ip_addresses if ip.status in ("assigned", "reserved")]
             if active:
                 raise ValueError("subnet_not_empty")
+        # leaving "released" re-claims the space: it may have been reallocated
+        if obj.status == "released" and new_status != "released":
+            _lock_network(db, obj.network_id)
+            if _overlaps_held_subnet(db, obj.network_id, ipaddress.ip_network(obj.cidr), exclude_id=obj.id):
+                raise ValueError("overlap")
         obj.status = new_status
     if "description" in data:
         obj.description = data["description"]
@@ -508,7 +560,11 @@ def update_subnet(
         obj.owner = data["owner"]
     if "location" in data:
         obj.location = data["location"]
+    if "vlan_id" in data:
+        obj.vlan_id = data["vlan_id"]
     db.flush()
+    # keep the VLAN registry dual-written when the legacy field changes
+    automation_service.sync_subnet_vlan(db, obj)
     _audit(db, "subnet", obj.id, "update", f"Updated subnet {obj.name} ({obj.cidr})", actor=actor)
     db.commit()
     db.refresh(obj)
@@ -619,6 +675,7 @@ def resource_history(
             "timestamp": r.timestamp.isoformat() if r.timestamp else None,
             "actor": r.actor,
             "summary": r.summary,
+            "correlation_id": r.correlation_id,
         }
         for r in rows
     ]
@@ -815,12 +872,17 @@ def create_department(db: Session, data: dict[str, Any], actor: str | None = Non
     )
     if dup:
         raise ValueError("duplicate_name")
+    site_id = data.get("site_id")
+    site_text = data.get("site")
+    if site_id is not None:
+        site_text = site_text or automation_service.get_site(db, site_id).name
     obj = Department(
         name=data["name"].strip(),
         description=data.get("description"),
         default_host_requirement=data.get("default_host_requirement", 10),
         vlan_id=data.get("vlan_id"),
-        site=data.get("site"),
+        site=site_text,
+        site_id=site_id,
     )
     db.add(obj)
     db.flush()
@@ -844,6 +906,7 @@ def list_departments(db: Session, *, page: int, page_size: int, q: str | None) -
             "default_host_requirement": r.default_host_requirement,
             "vlan_id": r.vlan_id,
             "site": r.site,
+            "site_id": r.site_id,
             "created_at": r.created_at.isoformat() if r.created_at else None,
             "updated_at": r.updated_at.isoformat() if r.updated_at else None,
         }
@@ -877,6 +940,11 @@ def update_department(
         obj.vlan_id = data["vlan_id"]
     if "site" in data:
         obj.site = data["site"]
+    if "site_id" in data:
+        site_id = data["site_id"]
+        if site_id is not None:
+            obj.site = automation_service.get_site(db, site_id).name
+        obj.site_id = site_id
     db.flush()
     _audit(db, "department", obj.id, "update", f"Updated department {obj.name}", actor=actor)
     db.commit()
@@ -1044,27 +1112,34 @@ def activate_plan(db: Session, plan_id: int, actor: str | None = None) -> dict[s
             )
             db.add(parent)
             db.flush()
+        _lock_network(db, parent.id)
         created = 0
         for alloc in allocations:
             net = _parse_cidr_or_422(alloc["network"], "cidr", family=obj.family)
             if not net.subnet_of(parse_network(parent.cidr)):
                 raise ValueError("overlap")
-            for other in db.scalars(
-                select(Subnet).where(Subnet.network_id == parent.id, Subnet.status.in_(SUBNET_ACTIVE_STATES))
-            ):
-                if net.overlaps(parse_network(other.cidr)):
-                    raise ValueError("overlap")
-            sub = Subnet(
-                network_id=parent.id,
-                name=str(alloc["department"])[:200],
-                cidr=str(net),
-                prefix_length=net.prefixlen,
-                vlan_id=alloc.get("vlan_id"),
-                gateway=alloc.get("gateway"),
-                status="allocated",
-                description=alloc.get("description"),
+            if _overlaps_held_subnet(db, parent.id, net):
+                raise ValueError("overlap")
+            fields = {
+                "name": str(alloc["department"])[:200],
+                "prefix_length": net.prefixlen,
+                "vlan_id": alloc.get("vlan_id"),
+                "gateway": alloc.get("gateway"),
+                "status": "allocated",
+                "description": alloc.get("description"),
+                "owner": None,
+                "location": None,
+            }
+            # released space is free; re-use its row (unique network_id+cidr)
+            released = db.scalar(
+                select(Subnet).where(Subnet.network_id == parent.id, Subnet.cidr == str(net))
             )
-            db.add(sub)
+            if released is not None:
+                for key, value in fields.items():
+                    setattr(released, key, value)
+            else:
+                db.add(Subnet(network_id=parent.id, cidr=str(net), **fields))
+            db.flush()
             created += 1
         obj.status = "active"
         _audit(
@@ -1208,6 +1283,7 @@ def list_audit_events(
             "timestamp": r.timestamp.isoformat() if r.timestamp else None,
             "actor": r.actor,
             "summary": r.summary,
+            "correlation_id": r.correlation_id,
         }
         for r in rows
     ]

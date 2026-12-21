@@ -8,8 +8,9 @@ races:
 * identical IP address registrations -> exactly one 201, the rest clean 409
 * overlapping-but-distinct subnets   -> no overlapping pair ever survives
 
-Note (recorded like every milestone): SQLite serialises writers; PostgreSQL
-concurrency evidence becomes mandatory later (roadmap R-08, M9/M12).
+SQLite serialises writers, so it cannot expose check-then-insert races. Set
+``NETSPACE_TEST_POSTGRES_URL`` (a disposable database; its ``public`` schema is
+dropped and recreated) to run the same races against PostgreSQL (roadmap R-08).
 """
 
 from __future__ import annotations
@@ -39,8 +40,21 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def _bootstrap_db(db_file: Path) -> None:
-    """Create the schema and the test admin on the file-backed DB."""
+POSTGRES_URL = os.environ.get("NETSPACE_TEST_POSTGRES_URL", "").strip()
+
+
+def _reset_postgres(url: str) -> None:
+    from sqlalchemy import create_engine, text
+
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+    engine.dispose()
+
+
+def _bootstrap_db(database_url: str) -> None:
+    """Create the schema and the test admin on the server's database."""
     code = (
         "from app.db.session import init_db, SessionLocal;"
         "from app.models.user import User;"
@@ -52,7 +66,7 @@ def _bootstrap_db(db_file: Path) -> None:
         "db.commit();"
         "print('bootstrapped')"
     )
-    env = dict(os.environ, NETSPACE_DATABASE_URL=f"sqlite:///{db_file}", NETSPACE_AUTH_SECRET="conc-test-secret")
+    env = dict(os.environ, NETSPACE_DATABASE_URL=database_url, NETSPACE_AUTH_SECRET="conc-test-secret")
     subprocess.run(
         [sys.executable, "-c", code],
         cwd=BACKEND_ROOT,
@@ -66,12 +80,17 @@ def _bootstrap_db(db_file: Path) -> None:
 @pytest.fixture(scope="module")
 def server() -> str:
     db_file = Path("/tmp") / f"netspace-conc-{time.time_ns()}" / "conc.db"
-    db_file.parent.mkdir(parents=True, exist_ok=True)
-    _bootstrap_db(db_file)
+    if POSTGRES_URL:
+        _reset_postgres(POSTGRES_URL)
+        database_url = POSTGRES_URL
+    else:
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+        database_url = f"sqlite:///{db_file}"
+    _bootstrap_db(database_url)
     port = _free_port()
     env = dict(
         os.environ,
-        NETSPACE_DATABASE_URL=f"sqlite:///{db_file}",
+        NETSPACE_DATABASE_URL=database_url,
         NETSPACE_AUTH_SECRET="conc-test-secret",
         NETSPACE_LOG_LEVEL="WARNING",
     )
@@ -102,8 +121,9 @@ def server() -> str:
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait(timeout=10)
-    db_file.unlink(missing_ok=True)
-    db_file.parent.rmdir()
+    if not POSTGRES_URL:
+        db_file.unlink(missing_ok=True)
+        db_file.parent.rmdir()
 
 
 def _headers(token: str) -> dict[str, str]:

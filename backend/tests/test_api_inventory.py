@@ -410,3 +410,26 @@ def test_dashboard_and_audit(client: TestClient, sample_vlsm_payload: dict) -> N
     assert r.json()["total"] >= 2
     actions = {item["action"] for item in r.json()["items"]}
     assert "create" in actions
+
+
+def test_reviving_a_released_subnet_rechecks_overlap(client: TestClient) -> None:
+    """A released subnet cannot be PATCHed back into use over space reallocated since."""
+    net = _create_network(client, "Revive", "10.60.0.0/16")
+    old = client.post("/api/v1/subnets", json={"network_id": net["id"], "name": "old", "cidr": "10.60.0.0/24"})
+    assert old.status_code == 201, old.text
+    released = client.patch(f"/api/v1/subnets/{old.json()['id']}", json={"status": "released"})
+    assert released.status_code == 200, released.text
+    # the freed space is reallocated
+    new = client.post("/api/v1/subnets", json={"network_id": net["id"], "name": "new", "cidr": "10.60.0.0/25"})
+    assert new.status_code == 201, new.text
+
+    for target in ("allocated", "reserved", "planned"):
+        revived = client.patch(f"/api/v1/subnets/{old.json()['id']}", json={"status": target})
+        assert revived.status_code == 409, (target, revived.text)
+        assert revived.json()["error"]["code"] == "overlap"
+    assert client.get(f"/api/v1/subnets/{old.json()['id']}").json()["status"] == "released"
+
+    # with no conflicting allocation, reviving is allowed
+    other = client.post("/api/v1/subnets", json={"network_id": net["id"], "name": "free", "cidr": "10.60.9.0/24"})
+    client.patch(f"/api/v1/subnets/{other.json()['id']}", json={"status": "released"})
+    assert client.patch(f"/api/v1/subnets/{other.json()['id']}", json={"status": "allocated"}).status_code == 200

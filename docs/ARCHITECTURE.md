@@ -1,12 +1,16 @@
 # NetSpace IPAM — Architecture
 
-_Last updated: 2026-11-05 (M11 release certification + Neon service wiring:
-WCAG 2.x A/AA axe pass on all pages; Lakebase Postgres (Neon) applied as the
-PostgreSQL store via `NETSPACE_DATABASE_URL`; Managed Better Auth wired as a
-second identity path — `/neon-signin` SPA page with `@neon/auth`, and
-`GET /api/v1/auth/neon/me` validating bearer JWTs against
-`NEON_AUTH_JWKS_URL`). See [README.md](README.md) for the docs
-maintenance policy that keeps this file current._
+_Last updated: 2026-12-12 (M12 automation inventory and identity foundation:
+site registry with legacy `site` text compatibility; site-scoped VLAN registry
+dual-written with `subnets.vlan_id`; device/interface inventory that stores only
+`credential_ref`; IP-to-interface assignments dual-written with
+`ip_addresses.device`; hashed scoped machine tokens and the redacted,
+template-pinned `/internal/desired-state` contract. Also: 2026-11-05 M11 release
+certification + Neon service wiring — WCAG 2.x A/AA axe pass on all pages;
+Lakebase Postgres (Neon) applied as the PostgreSQL store via
+`NETSPACE_DATABASE_URL`; Managed Better Auth wired as a second identity path.)
+See [README.md](README.md) for the docs maintenance policy that keeps this file
+current._
 
 ## Document map
 

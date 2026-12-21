@@ -1,6 +1,6 @@
 {
   "roadmap": "MILESTONES.md",
-  "updated": "2026-11-05",
+  "updated": "2026-12-21",
   "note": "Machine-readable mirror of MILESTONES.md gate statuses. A gate is a milestone-status, not progress claims. Evidence lives in the evidence_path of each milestone.",
   "milestones": {
     "M0": {
@@ -156,7 +156,28 @@
       ],
       "release_tag": "netspace-v1.0.0-rc1 (annotated, human identity; -> commit fcc4bfb6896a5128c86655306ae9708a959af2e4)"
     },
-    "M12": { "status": "NOT STARTED", "phase": "Phase 2 — Closed-Loop Automation", "depends_on": ["M7", "M10"] },
+    "M12": {
+      "status": "PASS",
+      "phase": "Phase 2 — Closed-Loop Automation",
+      "depends_on": [
+        "M7",
+        "M10"
+      ],
+      "updated": "2026-12-21",
+      "evidence_path": "docs/evidence/m12/",
+      "executed_evidence": [
+        "M12 suites (automation, service tokens, migrations): 20 passed, docs/evidence/m12/tests.log; full backend 247 passed, ruff clean",
+        "PostgreSQL 17 constraint drill 7/7 rejected, postgres-constraints.log (AC-009)",
+        "PostgreSQL concurrency suite 3/3 after per-network row lock (failed 3/3 before), postgres-concurrency.log",
+        "SQLite->PostgreSQL cutover PASS: 359 rows / 13 tables, ids preserved, 0 mismatches, 0 FK orphans; rollback = netspace-v1.0.0-rc1 + backup booted (health 200, 12 networks / 42 subnets); cutover-report.json + runbook section 5 (AC-011)",
+        "Machine-token scope matrix observed live, token-scope-matrix.md (AC-006)",
+        "Secret scan (pattern-based git grep; no dedicated scanner installed) PASS, secret-scan.log (AC-005)",
+        "Correlation IDs on audit events via X-Request-ID + migration 0005 (AC-010)"
+      ],
+      "caveats": [
+        "Evidence ran on a disposable local PostgreSQL 17, not the Neon production branch; repeat the cutover on the real target before enabling automation."
+      ]
+    },
     "M13": { "status": "NOT STARTED", "phase": "Phase 2 — Closed-Loop Automation", "depends_on": ["M12"] },
     "M14": { "status": "NOT STARTED", "phase": "Phase 2 — Closed-Loop Automation", "depends_on": ["M13"] },
     "M15": { "status": "NOT STARTED", "phase": "Phase 2 — Closed-Loop Automation", "depends_on": ["M14"] },
@@ -171,7 +192,7 @@
     "R-05": "RESOLVED 2026-11-05 (was: Docker daemon availability unknown). Docker is installed; systemd daemon runs at /var/run/docker.sock. The CLI's desktop-linux context referenced an absent Docker Desktop socket and is bypassed with DOCKER_HOST=unix:///var/run/docker.sock. M10 executed on this daemon.",
     "R-06": "Single-commit history with large uncommitted operator changes; preserve, do not stage or commit without authorization.",
     "R-07": "CRLF/LF autocrlf conversion warnings; avoid normalizing untouched files.",
-    "R-08": "Phase 2 requires PostgreSQL-backed evidence for row locks, leases, outbox claims, and scheduler uniqueness; SQLite cannot certify those concurrency claims. PROVISIONED 2026-11-05: Neon project sparkling-haze-43162404 (branch production) with Managed Better Auth; Alembic 0001-0003 applied on Postgres; SELECT FOR UPDATE contention verified (SQLSTATE 55P03). M12 must still produce the full locks/leases/outbox/scheduler evidence on this service.",
+    "R-08": "Phase 2 requires PostgreSQL-backed evidence for row locks, leases, outbox claims, and scheduler uniqueness; SQLite cannot certify those concurrency claims. PROVISIONED 2026-11-05: Neon project sparkling-haze-43162404 (branch production) with Managed Better Auth; Alembic 0001-0003 applied on Postgres; SELECT FOR UPDATE contention verified (SQLSTATE 55P03). M12 must still produce the full locks/leases/outbox/scheduler evidence on this service. 2026-12-21: inventory allocation race reproduced on PostgreSQL (overlapping subnets committed under READ COMMITTED) and fixed with a parent-network row lock; the concurrency suite now runs on PostgreSQL via NETSPACE_TEST_POSTGRES_URL. Leases/outbox/scheduler evidence remains for M13.",
     "R-09": "No physical or virtual device lab is assumed. Provisioning and drift tests must use adapter fakes and recorded fixtures; real-device validation is a separate operator-approved gate.",
     "R-10": "Device credentials and raw configurations are sensitive. Workers must not persist secrets; snapshots must be redacted before storage and raw config retention, if enabled, must be encrypted and time-bounded."
   }

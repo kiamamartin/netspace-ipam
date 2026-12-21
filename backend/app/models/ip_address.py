@@ -15,6 +15,7 @@ from app.models.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from app.models.department import Department
+    from app.models.device import IPInterfaceAssignment
     from app.models.subnet import Subnet
 
 
@@ -45,3 +46,6 @@ class IPAddress(Base, TimestampMixin):
 
     subnet: Mapped["Subnet"] = relationship(back_populates="ip_addresses")
     department: Mapped["Department | None"] = relationship(lazy="selectin")
+    interface_assignment: Mapped["IPInterfaceAssignment | None"] = relationship(
+        back_populates="ip_address", uselist=False, lazy="selectin"
+    )

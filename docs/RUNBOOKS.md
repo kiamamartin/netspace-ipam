@@ -14,6 +14,9 @@ M10 gate run) and substitute everywhere.
 
 ## 1. Start / stop / restart
 
+`NETSPACE_AUTH_SECRET` must be set (shell or `./.env`); compose refuses to
+start without it. Keep it stable: changing it signs everyone out.
+
 ```sh
 docker compose up -d --build      # build + start (web waits on backend health)
 docker compose ps                 # backend should be Up (healthy)

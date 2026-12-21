@@ -7,8 +7,7 @@
 | [DATA.md](DATA.md) | Enterprise demo dataset: what the seed contains and how to reseed |
 | [USER-GUIDE.md](USER-GUIDE.md) | Operator-facing application guide: roles, pages, planning, lifecycle, reporting |
 | [RUNBOOKS.md](RUNBOOKS.md) | Deployment operations: start/stop, health, backups/migrations, upgrades, incidents |
-| [USER-GUIDE.md](USER-GUIDE.md) | Operator-facing application guide: roles, pages, planning, lifecycle, reporting |
-| [RUNBOOKS.md](RUNBOOKS.md) | Deployment operations: start/stop, health, backups/migrations, upgrades, incidents |
+| [runbooks/m12-inventory-cutover.md](runbooks/m12-inventory-cutover.md) | M12 inventory migration: pre-flight, upgrade, backfill verification, rollback, SQLite cutover |
 | [baseline/m6-m7-frontend-inventory.md](baseline/m6-m7-frontend-inventory.md) | M6/M7 gate evidence: frontend workflows, inventory lifecycle, seeded browser verification |
 
 ## Maintenance policy

@@ -1,0 +1,7 @@
+# R-08 PostgreSQL concurrency evidence — 2026-12-21T17:58:08Z
+# server: 17.12 (disposable local container), isolation: read committed
+# before fix: test_concurrent_overlapping_subnets_never_persist failed 3/3 (overlapping pair survived)
+tests/concurrency/test_inventory_concurrency.py::test_concurrent_identical_subnet_allocations PASSED [ 33%]
+tests/concurrency/test_inventory_concurrency.py::test_concurrent_identical_ip_registrations PASSED [ 66%]
+tests/concurrency/test_inventory_concurrency.py::test_concurrent_overlapping_subnets_never_persist PASSED [100%]
+======================== 3 passed, 2 warnings in 7.76s =========================

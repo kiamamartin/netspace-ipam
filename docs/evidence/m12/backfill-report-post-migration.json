@@ -1,0 +1,163 @@
+{
+  "generated_at": "2026-12-11T21:37:35.734317+00:00",
+  "dry_run": true,
+  "dialect": "postgresql",
+  "counts": {
+    "sites": 8,
+    "networks": 12,
+    "departments": 14,
+    "subnets": 42,
+    "vlans": 42,
+    "devices": 0,
+    "device_interfaces": 0,
+    "ip_interface_assignments": 0,
+    "ip_addresses": 82,
+    "machine_tokens": 0
+  },
+  "issues": {
+    "networks_with_unmatched_site_text": [],
+    "departments_with_unmatched_site_text": [],
+    "vlan_number_conflicts": [],
+    "subnets_missing_vlan_registry_link": [],
+    "legacy_device_names_without_device_row": [
+      {
+        "device": "AHU controller"
+      },
+      {
+        "device": "APC UPS NMC"
+      },
+      {
+        "device": "Access SW (SVI)"
+      },
+      {
+        "device": "AnyConnect headend"
+      },
+      {
+        "device": "Aruba 7240XM"
+      },
+      {
+        "device": "Aruba AP-505"
+      },
+      {
+        "device": "Aruba AP-515"
+      },
+      {
+        "device": "Catalyst 9200"
+      },
+      {
+        "device": "Catalyst 9300"
+      },
+      {
+        "device": "Cisco 7811 phone"
+      },
+      {
+        "device": "Cisco 8841 phone"
+      },
+      {
+        "device": "Cisco CUBE"
+      },
+      {
+        "device": "Cisco CUCM"
+      },
+      {
+        "device": "Core SW (SVI)"
+      },
+      {
+        "device": "Dell OptiPlex"
+      },
+      {
+        "device": "ESXi 8 host"
+      },
+      {
+        "device": "Exchange edge"
+      },
+      {
+        "device": "F5 virtual server"
+      },
+      {
+        "device": "Firewall (SVI)"
+      },
+      {
+        "device": "FortiGate 200F"
+      },
+      {
+        "device": "GitLab runner"
+      },
+      {
+        "device": "HP EliteDesk"
+      },
+      {
+        "device": "Lab SW (SVI)"
+      },
+      {
+        "device": "Leaf SW (SVI)"
+      },
+      {
+        "device": "Lenel OnGuard"
+      },
+      {
+        "device": "Lenovo ThinkPad"
+      },
+      {
+        "device": "Milestone XProtect"
+      },
+      {
+        "device": "OOB SW (SVI)"
+      },
+      {
+        "device": "Opengear CM7196"
+      },
+      {
+        "device": "PowerStore A"
+      },
+      {
+        "device": "PowerStore B"
+      },
+      {
+        "device": "Proxmox 8"
+      },
+      {
+        "device": "Ricoh IM C6000"
+      },
+      {
+        "device": "Tridium Niagara"
+      },
+      {
+        "device": "Ubuntu 24.04 LTS"
+      },
+      {
+        "device": "Veeam Repository"
+      },
+      {
+        "device": "WLC (SVI)"
+      },
+      {
+        "device": "Windows Server 2016"
+      },
+      {
+        "device": "Windows Server 2022"
+      },
+      {
+        "device": "Zebra TC52 scanner dock"
+      },
+      {
+        "device": "Zebra ZT411"
+      },
+      {
+        "device": "iDRAC 9"
+      },
+      {
+        "device": "nginx plus WAF"
+      },
+      {
+        "device": "vCenter 8"
+      }
+    ],
+    "assignments_without_legacy_device_dual_write": [],
+    "managed_devices_missing_site_or_credential": [],
+    "interfaces_with_cross_site_vlan": [],
+    "devices_missing_interface_map": []
+  },
+  "unresolved_items": 44,
+  "data_loss": false
+}

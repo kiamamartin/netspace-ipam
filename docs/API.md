@@ -81,10 +81,49 @@ enumeration).
 | GET | `/dashboard/summary` | Counts, utilization, conflicts, near-capacity, recent activity (authenticated roles) |
 | GET | `/audit-events` | Paginated audit log (`resource_type`, `action` filters) |
 
+## Automation inventory and identity (M12)
+
+Operator/admin writes use the normal bearer token. The internal routes accept
+only machine tokens (`X-Machine-Token`); user tokens are rejected there.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET/POST | `/sites` | List (`q`, `status`, paging) / create a site (`code` is a stable upper-case identifier) |
+| GET/PATCH/DELETE | `/sites/{id}` | Detail / update / delete (409 `site_in_use` while networks, departments, VLANs or devices reference it) |
+| GET/POST | `/vlans` | List (`site_id`, `vlan_id`, `status`, `q`) / create; `(site_id, vlan_id)` is unique per site |
+| GET/PATCH/DELETE | `/vlans/{id}` | Detail / update / delete (409 `vlan_in_use` while subnets or interfaces reference it) |
+| GET/POST | `/devices` | List (`site_id`, `platform`, `compliance_status`, `config_managed`, `q`) / create (canonical lower-case unique hostname, unique management IP) |
+| GET/PATCH/DELETE | `/devices/{id}` | Detail / update / delete (409 `device_in_use` while addresses are assigned) |
+| GET/POST | `/devices/{id}/interfaces` | List / create an interface; a VLAN from another site → 422 `vlan_site_mismatch` |
+| GET/PATCH/DELETE | `/interfaces/{id}` | Detail / update / delete (409 `interface_in_use` while addresses are assigned) |
+| POST | `/interfaces/{id}/assignments` | Assign a tracked address to an interface (`ip_address_id`); dual-writes `ip_addresses.device` |
+| DELETE | `/interfaces/{id}/assignments/{assignment_id}` | Unassign an address (blocked address/interface deletion becomes possible afterwards) |
+| GET/POST | `/machine-tokens` | List (prefix + scopes only) / issue a scoped token (admin). Plaintext is returned **once** |
+| DELETE | `/machine-tokens/{id}` | Revoke a machine token (admin) |
+| GET | `/internal/inventory/devices` | Redacted device inventory (scope `inventory:read`) |
+| GET | `/internal/desired-state/{device_id}` | Intent + pinned template binding; never credentials or rendered config (scope `desired-state:read`) |
+| POST | `/internal/devices/{id}/compliance` | Submit `compliant`/`drift`/`error` (scope `compliance:write`) |
+
+Machine-token scopes: `inventory:read`, `desired-state:read`,
+`compliance:write`, `jobs:create`. An auditor token carries the first three and
+cannot mutate inventory or create jobs. Explicit `scopes` on issue may narrow a
+kind's set but never widen it (`invalid_scope`). Device rows store only
+`credential_ref`; no secret column exists.
+
+## Correlation IDs
+
+Every response carries `X-Request-ID`. A well-formed inbound value (1–64 of
+`A-Z a-z 0-9 . _ : -`) is reused; anything else is replaced with a generated
+ID. Audit events record it as `correlation_id`.
+
 ## Status codes
 
-- `200/201` success · `401` unauthenticated · `403` forbidden role · `404` not
-  found · `409` conflicts (overlap, duplicate name, plan conflicts, network not
-  empty, invalid lifecycle transition) · `422` validation (host bits set,
-  misaligned, family mismatch, VLSM requirement errors) · `429` login rate limit
-  · `413` request body too large · `500` never exposes internals.
+- `200/201` success · `401` unauthenticated · `403` forbidden role/scope · `404`
+  not found · `409` conflicts (overlap, duplicate name, plan conflicts, network
+  not empty, invalid lifecycle transition, `duplicate_vlan`, `duplicate_hostname`,
+  `duplicate_management_ip`, `site_in_use`, `vlan_in_use`, `device_in_use`,
+  `interface_in_use`, `ip_already_assigned`) · `422` validation (host bits set,
+  misaligned, family mismatch, VLSM requirement errors, `invalid_platform`,
+  `vlan_site_mismatch`, `site_mismatch`, `managed_device_requires_site`,
+  `invalid_credential_ref`, `invalid_scope`) · `429` login rate limit · `413`
+  request body too large · `500` never exposes internals.

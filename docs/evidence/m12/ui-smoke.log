@@ -1,0 +1,62 @@
+PASS login — signed in as admin; app shell rendered
+PASS dashboard stats — 12, 82, 20.3%, 3
+PASS dashboard meters — 36 Ark Progress meters
+PASS sidebar nav — 8 links for admin
+PASS theme toggle — light (rgb(243, 245, 249)) -> dark (rgb(11, 17, 32))
+PASS theme persistence — dark survives reload (localStorage)
+PASS theme restore — switched back to light
+PASS calculator split — 4 subnets listed
+PASS planner number inputs — 15 Ark NumberInputs
+PASS plan detail — opened plan detail view
+PASS network dialog — Ark Dialog opens
+PASS blur clears — app-shell unblurred after dialog closes
+PASS dialog stacking — content on top at center (z 90 < 100)
+PASS backdrop invisible — backdrop is transparent: "rgba(0, 0, 0, 0)"
+PASS shell plain — app-shell filtered: none while dialog open
+PASS modal crisp — dialog content has no filter
+PASS focus trap — 12 Tabs keep focus inside the dialog
+PASS dept create toast — success toast appeared after Ark Dialog submit
+PASS dept create row — new department listed in table
+PASS row menu — Ark Menu opens from row actions
+PASS confirm dialog — Ark alert dialog asks for confirmation
+PASS dept delete — department removed after confirming alert dialog
+PASS ip filters — 3 Ark Selects on page
+PASS validation surface — invalid CIDR produced a visible backend error
+PASS mobile dashboard — 375px viewport renders all stats (overflow 0px)
+PASS mobile tables — networks table wrapped; page overflow 0px
+PASS subnet owner/location columns — Owner and Location rendered in subnet table
+
+===== SMOKE RESULTS =====
+PASS login — signed in as admin; app shell rendered
+PASS dashboard stats — 12, 82, 20.3%, 3
+PASS dashboard meters — 36 Ark Progress meters
+PASS sidebar nav — 8 links for admin
+PASS theme toggle — light (rgb(243, 245, 249)) -> dark (rgb(11, 17, 32))
+PASS theme persistence — dark survives reload (localStorage)
+PASS theme restore — switched back to light
+PASS calculator split — 4 subnets listed
+PASS planner number inputs — 15 Ark NumberInputs
+PASS plan detail — opened plan detail view
+PASS network dialog — Ark Dialog opens
+PASS blur clears — app-shell unblurred after dialog closes
+PASS dialog stacking — content on top at center (z 90 < 100)
+PASS backdrop invisible — backdrop is transparent: "rgba(0, 0, 0, 0)"
+PASS shell plain — app-shell filtered: none while dialog open
+PASS modal crisp — dialog content has no filter
+PASS focus trap — 12 Tabs keep focus inside the dialog
+PASS dept create toast — success toast appeared after Ark Dialog submit
+PASS dept create row — new department listed in table
+PASS row menu — Ark Menu opens from row actions
+PASS confirm dialog — Ark alert dialog asks for confirmation
+PASS dept delete — department removed after confirming alert dialog
+PASS ip filters — 3 Ark Selects on page
+PASS validation surface — invalid CIDR produced a visible backend error
+PASS mobile dashboard — 375px viewport renders all stats (overflow 0px)
+PASS mobile tables — networks table wrapped; page overflow 0px
+PASS subnet owner/location columns — Owner and Location rendered in subnet table
+
+===== PROBLEMS =====
+requestfailed T+12.02 [DELETE http://localhost:5173/api/v1/departments/15] [net::ERR_ABORTED]
+console.error: Failed to load resource: the server responded with a status of 422 (Unprocessable Content) at http://localhost:5173/api/v1/networks
+
+shots: /tmp/netspace-smoke

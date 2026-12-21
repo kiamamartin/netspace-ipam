@@ -32,6 +32,10 @@ recent-activity feed looks lived-in. Idempotent: re-run any time.
 
 | Area | Contents |
 | --- | --- |
+| Sites (M12) | 7 registry entries — `LON-HQ`, `LON-DC1`, `MAN`, `LEEDS`, `GLA`, `NOTTINGHAM` (planned), `MULTI` (site-agnostic blocks) — linked from networks/departments while their legacy `site` text stays readable |
+| VLAN registry (M12) | One row per `(site, vlan)` in use, named after its subnet; legacy `subnets.vlan_id` remains writable and dual-written |
+| Device inventory (M12) | 15 devices (core/access switches, DMZ firewall, WLC, hypervisors, AD DS, CUCM, NVR, iDRAC) across 4 sites; 7 are config-managed with a `credential_ref` (`vault:netops/...`) and pinned `netspace-templates/2026.11.1` release, the rest are inventory-only (`compliance_status = disabled`) |
+| Interfaces & assignments (M12) | 28 interfaces (management + access/trunk ports with site-scoped VLANs); 15 management IPs assigned from the tracked addresses, dual-written to `ip_addresses.device` |
 | Departments | 14 org units with default host counts, VLANs and sites (Sales 120 hosts, Operations 220, R&D 140…) |
 | HQ Campus `10.10.0.0/16` | Users /22, voice, corp WiFi, IT services, servers /23, IoT, guest (reserved), OOB mgmt (reserved) |
 | DC1 `10.20.0.0/16` | Prod compute /22 (vCenter, ESXi, SQL AG, backups), staging, dev, storage, VM mgmt, backup, cluster heartbeat (/29, reserved, non-routed) |
@@ -50,4 +54,8 @@ decommissioned subnet/IP left for audit realism.
 
 Validation results after seeding: **0 conflicts**, 12 networks, 42 subnets
 (37 allocated, 4 reserved, 1 released), 82 IPs, 3 plans (draft/active/archived),
-153 audit events.
+15 devices, 28 interfaces, 15 IP assignments and the matching site/VLAN
+registry rows. Timestamp backdating is batched into single `CASE` updates, so
+the seed also completes against the remote PostgreSQL store (per-row updates
+cost a network round trip each). No machine tokens are seeded: issuing one
+would put a credential-shaped value in the dataset.
