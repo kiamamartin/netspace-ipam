@@ -1,16 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorMessage, type DashboardSummary } from '../api'
-import { ErrorBanner, Loading, Meter, PageHead, Stat, Tip, Icon, CopyValue } from '../ui'
+import { Cidr, CopyValue, ErrorBanner, Icon, Loading, Meter, PageHead, Stat, Tip } from '../ui'
 import { kv } from '../kv'
-
-const ACTION_BADGE: Record<string, string> = {
-  create: 'ok',
-  update: 'reserved',
-  delete: 'danger',
-  activate: 'ok',
-  archive: 'neutral',
-}
 
 export default function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
@@ -44,27 +36,21 @@ export default function Dashboard() {
           label="Networks"
           value={summary.total_networks}
           hint={`${summary.total_subnets} subnets allocated`}
-          dotColor="#2563eb"
         />
         <Stat
           label="IP addresses"
           value={summary.total_ip_addresses.toLocaleString()}
           hint={`${summary.ip_assigned} assigned · ${summary.ip_available} free`}
-          dotColor="#12805c"
         />
         <Stat
           label="Avg utilization"
           value={`${summary.average_utilization_percent.toFixed(1)}%`}
           hint="of allocated address space"
-          dotColor={
-            summary.average_utilization_percent >= 85 ? '#c02626' : '#a05e03'
-          }
         />
         <Stat
           label="Plans"
           value={summary.total_plans}
           hint={`${summary.active_plans} active`}
-          dotColor="#7c3aed"
         />
       </div>
 
@@ -130,7 +116,7 @@ export default function Dashboard() {
                 {summary.near_capacity.map((n) => (
                   <div key={n.network_id}>
                     <Icon name="alert" size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
-                    {n.name} ({n.cidr}) — {n.utilization_percent.toFixed(1)}% used
+                    {n.name} <Cidr value={n.cidr} /> — {n.utilization_percent.toFixed(1)}% used
                   </div>
                 ))}
               </div>
@@ -170,7 +156,7 @@ export default function Dashboard() {
                         </Tip>
                       </td>
                       <td>
-                        <span className={`badge ${ACTION_BADGE[e.action] ?? 'neutral'}`}>
+                        <span className="badge neutral">
                           {e.action}
                         </span>{' '}
                         <span className="small muted">

@@ -355,7 +355,7 @@ export function HistoryModal({
                     </Tip>
                   </td>
                   <td>
-                    <span className={`badge ${e.action === 'delete' || e.action === 'release' ? 'neutral' : 'ok'}`}>
+                    <span className="badge neutral">
                       {e.action}
                     </span>
                   </td>
@@ -652,16 +652,25 @@ export function Tip({ content, children }: { content: string; children: ReactNod
 }
 
 /** Mono value with a one-click copy button (Ark Clipboard). */
+/** An address range in mono with its prefix length muted, e.g. 10.10.0.0/16. */
+export function Cidr({ value }: { value: string }) {
+  const slash = value.lastIndexOf('/')
+  if (slash < 0) return <span className="cidr">{value}</span>
+  return (
+    <span className="cidr">
+      {value.slice(0, slash)}
+      <span className="cidr-len">{value.slice(slash)}</span>
+    </span>
+  )
+}
+
 export function CopyValue({ value, className, label }: { value: string; className?: string; label?: string }) {
   return (
     <Clipboard.Root value={value} className={`inline-copy ${className ?? ''}`}>
       <Clipboard.Control>
-        <Clipboard.Input readOnly className="mono" aria-label={label ?? `CIDR ${value}`} />
-        <Clipboard.Trigger aria-label="Copy to clipboard">
-          <Clipboard.Indicator>
-            <Icon name="check" size={12} />
-          </Clipboard.Indicator>
-          <Clipboard.Indicator copied={false}>
+        <Cidr value={value} />
+        <Clipboard.Trigger aria-label={`Copy ${label ?? `CIDR ${value}`}`}>
+          <Clipboard.Indicator copied={<Icon name="check" size={12} />}>
             <Icon name="copy" size={12} />
           </Clipboard.Indicator>
         </Clipboard.Trigger>
@@ -706,19 +715,14 @@ export function Stat({
   label,
   value,
   hint,
-  dotColor,
 }: {
   label: string
   value: ReactNode
   hint?: ReactNode
-  dotColor?: string
 }) {
   return (
     <div className="stat">
-      <div className="label">
-        {dotColor && <span className="dot" style={{ background: dotColor }} />}
-        {label}
-      </div>
+      <div className="label">{label}</div>
       <div className="value">{value}</div>
       {hint && <div className="hint">{hint}</div>}
     </div>
