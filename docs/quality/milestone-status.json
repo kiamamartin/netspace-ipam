@@ -175,8 +175,7 @@
         "Correlation IDs on audit events via X-Request-ID + migration 0005 (AC-010)"
       ],
       "caveats": [
-        "Evidence ran on a disposable local PostgreSQL 17, not the Neon production branch; repeat the cutover on the real target before enabling automation.",
-        "psycopg is used for PostgreSQL but not declared in backend/pyproject.toml."
+        "Evidence ran on a disposable local PostgreSQL 17, not the Neon production branch; repeat the cutover on the real target before enabling automation."
       ]
     },
     "M13": { "status": "NOT STARTED", "phase": "Phase 2 — Closed-Loop Automation", "depends_on": ["M12"] },
