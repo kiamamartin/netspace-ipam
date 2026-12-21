@@ -1137,9 +1137,13 @@ def activate_plan(db: Session, plan_id: int, actor: str | None = None) -> dict[s
             if released is not None:
                 for key, value in fields.items():
                     setattr(released, key, value)
+                subnet = released
             else:
-                db.add(Subnet(network_id=parent.id, cidr=str(net), **fields))
+                subnet = Subnet(network_id=parent.id, cidr=str(net), **fields)
+                db.add(subnet)
             db.flush()
+            # keep the VLAN registry dual-written, as manual creation does
+            automation_service.sync_subnet_vlan(db, subnet)
             created += 1
         obj.status = "active"
         _audit(
