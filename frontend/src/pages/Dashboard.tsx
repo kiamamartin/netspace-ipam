@@ -30,7 +30,7 @@ export default function Dashboard() {
   }, [])
 
   if (error) return <ErrorBanner message={error} />
-  if (!summary) return <Loading label="Loading dashboard…" />
+  if (!summary) return <Loading label="Loading dashboard…" variant="dashboard" rows={5} />
 
   const audit = summary.recent_activity
   const ipTotal =
