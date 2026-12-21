@@ -202,3 +202,34 @@ def test_update_plan_metadata(client: TestClient) -> None:
     r = client.patch(f"/api/v1/allocation-plans/{plan['id']}", json={"notes": "Reviewed by NOC"})
     assert r.status_code == 200
     assert r.json()["notes"] == "Reviewed by NOC"
+
+
+def test_plan_activation_conflicts_with_reserved_subnet(client: TestClient) -> None:
+    """Reserved space is held: plan activation must treat it as occupied, like create_subnet."""
+    net_id = client.post("/api/v1/networks", json={"name": "HQ", "cidr": "192.168.10.0/24"}).json()["id"]
+    plan = _save_plan(client)
+    r = client.post(
+        "/api/v1/subnets",
+        json={"network_id": net_id, "name": "Held", "cidr": "192.168.10.0/26", "status": "reserved"},
+    )
+    assert r.status_code == 201, r.text
+
+    r = client.post(f"/api/v1/allocation-plans/{plan['id']}/activate")
+    assert r.status_code == 409, r.text
+    assert r.json()["error"]["code"] == "overlap"
+    assert client.get("/api/v1/subnets", params={"network_id": net_id}).json()["total"] == 1
+
+
+def test_plan_activation_reuses_released_space(client: TestClient) -> None:
+    """Released space is free: activation over a released CIDR succeeds (no 500 on the unique key)."""
+    net_id = client.post("/api/v1/networks", json={"name": "HQ", "cidr": "192.168.10.0/24"}).json()["id"]
+    plan = _save_plan(client)
+    first = plan["results"]["allocations"][0]["network"]
+    sub = client.post("/api/v1/subnets", json={"network_id": net_id, "name": "Old", "cidr": first})
+    assert sub.status_code == 201, sub.text
+    assert client.patch(f"/api/v1/subnets/{sub.json()['id']}", json={"status": "released"}).status_code == 200
+
+    r = client.post(f"/api/v1/allocation-plans/{plan['id']}/activate")
+    assert r.status_code == 200, r.text
+    rows = client.get("/api/v1/subnets", params={"network_id": net_id}).json()["items"]
+    assert sorted(s["status"] for s in rows) == ["allocated", "allocated"]

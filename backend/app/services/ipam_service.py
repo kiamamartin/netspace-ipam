@@ -201,6 +201,22 @@ def _lock_network(db: Session, network_id: int) -> None:
     db.execute(select(Network.id).where(Network.id == network_id).with_for_update())
 
 
+def _overlaps_held_subnet(
+    db: Session, network_id: int, net: ipaddress._BaseNetwork, exclude_id: int | None = None
+) -> bool:
+    """True if ``net`` overlaps a subnet in the network that still holds space.
+
+    Every status except ``released`` holds space (same rule as create_subnet).
+    Call with the parent network locked (``_lock_network``).
+    """
+    for other in db.scalars(
+        select(Subnet).where(Subnet.network_id == network_id, Subnet.status != "released")
+    ):
+        if other.id != exclude_id and net.overlaps(ipaddress.ip_network(other.cidr)):
+            return True
+    return False
+
+
 def network_detail(db: Session, network_id: int) -> dict[str, Any]:
     obj = get_network(db, network_id)
     detail = subnet_details(parse_network(obj.cidr))
@@ -532,6 +548,11 @@ def update_subnet(
             active = [ip for ip in obj.ip_addresses if ip.status in ("assigned", "reserved")]
             if active:
                 raise ValueError("subnet_not_empty")
+        # leaving "released" re-claims the space: it may have been reallocated
+        if obj.status == "released" and new_status != "released":
+            _lock_network(db, obj.network_id)
+            if _overlaps_held_subnet(db, obj.network_id, ipaddress.ip_network(obj.cidr), exclude_id=obj.id):
+                raise ValueError("overlap")
         obj.status = new_status
     if "description" in data:
         obj.description = data["description"]
@@ -1097,22 +1118,28 @@ def activate_plan(db: Session, plan_id: int, actor: str | None = None) -> dict[s
             net = _parse_cidr_or_422(alloc["network"], "cidr", family=obj.family)
             if not net.subnet_of(parse_network(parent.cidr)):
                 raise ValueError("overlap")
-            for other in db.scalars(
-                select(Subnet).where(Subnet.network_id == parent.id, Subnet.status.in_(SUBNET_ACTIVE_STATES))
-            ):
-                if net.overlaps(parse_network(other.cidr)):
-                    raise ValueError("overlap")
-            sub = Subnet(
-                network_id=parent.id,
-                name=str(alloc["department"])[:200],
-                cidr=str(net),
-                prefix_length=net.prefixlen,
-                vlan_id=alloc.get("vlan_id"),
-                gateway=alloc.get("gateway"),
-                status="allocated",
-                description=alloc.get("description"),
+            if _overlaps_held_subnet(db, parent.id, net):
+                raise ValueError("overlap")
+            fields = {
+                "name": str(alloc["department"])[:200],
+                "prefix_length": net.prefixlen,
+                "vlan_id": alloc.get("vlan_id"),
+                "gateway": alloc.get("gateway"),
+                "status": "allocated",
+                "description": alloc.get("description"),
+                "owner": None,
+                "location": None,
+            }
+            # released space is free; re-use its row (unique network_id+cidr)
+            released = db.scalar(
+                select(Subnet).where(Subnet.network_id == parent.id, Subnet.cidr == str(net))
             )
-            db.add(sub)
+            if released is not None:
+                for key, value in fields.items():
+                    setattr(released, key, value)
+            else:
+                db.add(Subnet(network_id=parent.id, cidr=str(net), **fields))
+            db.flush()
             created += 1
         obj.status = "active"
         _audit(
