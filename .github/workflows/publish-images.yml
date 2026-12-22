@@ -1,6 +1,7 @@
 # Build the backend and frontend images and publish them to GitHub Container
 # Registry when a release tag (netspace-vX.Y.Z) is pushed. Run it by hand
-# (Actions → Publish images → Run workflow) to publish an existing tag.
+# (Actions → Publish images → Run workflow) to publish an existing tag. The
+# release-notes job then adds the pull commands to the tag's GitHub Release.
 name: Publish images
 
 on:
@@ -62,3 +63,45 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  release-notes:
+    # After both images are pushed, add their pull commands to the GitHub
+    # Release for the tag, creating the release if it does not exist yet.
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Add the image pull commands to the release notes
+        run: |
+          VERSION="${TAG#netspace-v}"
+          section=$(cat <<NOTES
+
+          **Docker images**
+
+          \`\`\`bash
+          docker pull ghcr.io/${OWNER}/netspace-ipam-backend:${VERSION}
+          docker pull ghcr.io/${OWNER}/netspace-ipam-frontend:${VERSION}
+          \`\`\`
+
+          Run both on one network with the backend reachable as \`backend\` (the frontend's nginx forwards \`/api\` to \`backend:8000\`) and set \`NETSPACE_AUTH_SECRET\` on the backend; see \`docker-compose.yml\` for the full environment. The backend applies database migrations when it starts.
+          NOTES
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            body=$(gh release view "$TAG" --json body -q .body)
+            if printf '%s' "$body" | grep -q '^\*\*Docker images\*\*'; then
+              echo "release notes already list the images"
+              exit 0
+            fi
+            printf '%s\n%s\n' "$body" "$section" > notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            printf '%s\n' "$section" > section.md
+            gh release create "$TAG" --verify-tag --title "NetSpace IPAM v${VERSION}" \
+              --generate-notes --notes-file section.md
+          fi
