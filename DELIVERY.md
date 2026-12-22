@@ -137,11 +137,14 @@ R-08).
 | `netspace-v1.1.1` | `25ad688` | Plan activation adds subnet VLANs to the site VLAN registry; `/auth/neon/session` rate limited (10/60 s per IP); lockfile gate fixed and `requirements.lock` regenerated; unused `MACHINE_SCOPES` removed |
 | `netspace-v1.1.2` | `b9c3bee` | Loading skeletons instead of spinners; networks and plans lists no longer show their empty state while loading; M12 cutover status for the Neon production database recorded |
 | `netspace-v1.1.3` | `d2dcc15` | Visual cleanup (no gradients, glows or uppercase labels, spacing on a 4px scale, sentence case); address ranges shown with the prefix length muted; fixes the invisible product name on the sign-in page and the copy button showing two icons |
+| `netspace-v1.1.4` | `0f46d95` | `/health` and OpenAPI report the real version from `app.__version__`; README screenshots; planner number fields no longer clip two-digit values |
 
 Verification at `netspace-v1.1.3`: backend 255 passed and 2 skipped (the two
 Redis tests, which need `NETSPACE_TEST_REDIS_URL`), ruff clean; frontend build
 and lint clean (one pre-existing `ui.tsx` advisory); UI smoke 0 failures;
 axe audit 0 violations on all 7 pages.
+At `netspace-v1.1.4`: backend 256 passed and 2 skipped, frontend build and lint
+clean; both Docker images build, and the backend reports version `1.1.4`.
 
 The production database (Neon, schema `0005`) was reset and reseeded with the
 enterprise demo dataset on 2026-12-22; Neon branch

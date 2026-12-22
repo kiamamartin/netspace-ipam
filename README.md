@@ -106,6 +106,23 @@ compose? Set `NETSPACE_REDIS_URL`; without it each worker keeps its own count.
 Create the first account inside the backend container with
 `docker compose exec backend python scripts/create_admin.py`.
 
+### Published images
+
+Each release tag builds and publishes two images to GitHub Container Registry
+(`.github/workflows/publish-images.yml`), tagged with the version and `latest`:
+
+```bash
+docker pull ghcr.io/kiamamartin/netspace-ipam-backend:1.1.4
+docker pull ghcr.io/kiamamartin/netspace-ipam-frontend:1.1.4
+```
+
+The frontend's nginx forwards `/api` to a host named `backend` on port 8000,
+so run both on one network with the backend reachable under that name, and
+give the backend the same environment as in `docker-compose.yml`
+(`NETSPACE_AUTH_SECRET` at least). The backend applies database migrations
+when it starts. Releases and their notes are on the
+[GitHub Releases page](https://github.com/kiamamartin/netspace-ipam/releases).
+
 ## Verification
 
 ```bash
