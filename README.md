@@ -109,7 +109,9 @@ Create the first account inside the backend container with
 ### Published images
 
 Each release tag builds and publishes two images to GitHub Container Registry
-(`.github/workflows/publish-images.yml`), tagged with the version and `latest`:
+(`.github/workflows/publish-images.yml`), tagged with the version and `latest`.
+The workflow then adds these pull commands to the tag's GitHub Release,
+creating the release with generated notes if it does not exist yet:
 
 ```bash
 docker pull ghcr.io/kiamamartin/netspace-ipam-backend:1.1.4
